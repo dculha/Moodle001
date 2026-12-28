@@ -1,0 +1,73 @@
+# Requirements
+
+## Context
+
+A Learning Management System with functionality similar to Moodle, built from scratch as a university project by one developer. It is developed incrementally, in milestones that each end in something demonstrable. There is currently no deadline.
+
+**Core flow:** an admin creates a course, a teacher adds content and an assignment, a student submits, the teacher grades, and the student sees the grade.
+
+## Assumptions
+
+- One institution; no multi-tenancy
+- Designed for about 500 users, tested with 50 simultaneous users
+- Demo data only; no real student records
+
+## Roles
+
+- **Administrator:** system-wide role; manages users, categories and courses
+- **Teacher:** assigned per course; builds content, enrols students, grades
+- **Student:** assigned per course; views content, submits work, views own grades
+
+A user can be a teacher in one course and a student in another.
+
+## Functional requirements
+
+### Must have (committed scope)
+
+| ID | Area | Requirement |
+|---|---|---|
+| FR-1 | Accounts | Sign in and out, reset password, edit profile |
+| FR-2 | Accounts | Admin creates, edits and suspends users |
+| FR-4 | Permissions | Teacher and student roles assigned per course |
+| FR-6 | Courses | Create, edit, hide and archive courses; organize by category |
+| FR-7 | Courses | Divide courses into ordered sections |
+| FR-9 | Enrolment | Manual enrolment by an admin or teacher |
+| FR-11 | Content | Text pages, files, links and embedded video |
+| FR-13 | Assignments | Text or file submission, due dates, late rules |
+| FR-14 | Assignments | Teacher grading with written feedback |
+| FR-18 | Gradebook | Student sees own grades; teacher sees the whole course |
+
+### Next, once the core flow is finished, tested and documented
+
+| ID | Area | Requirement |
+|---|---|---|
+| FR-16 | Quizzes | Multiple choice, true/false and short answer, auto-graded |
+
+### Optional
+
+| ID | Area | Requirement |
+|---|---|---|
+| FR-10 | Enrolment | Self-enrolment |
+| FR-19 | Gradebook | Weighted categories |
+| FR-20 | Communication | Course announcements |
+| FR-21 | Communication | Forums |
+| FR-23 | Progress | Activity completion and deadline calendar |
+| FR-26 | Administration | Audit log of grade, role and enrolment changes |
+
+### Out of scope
+
+Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private messaging, custom roles, course copy and backup, rubrics, group submission, question bank, conditional access, certificates, badges and activity reports.
+
+## Non-functional requirements
+
+| ID | Quality | Testable target |
+|---|---|---|
+| NFR-1 | Performance | 95% of requests finish within 1 second with 50 simultaneous users |
+| NFR-4 | Reliability | A confirmed submission survives an application restart |
+| NFR-5 | Recovery | One documented, successfully tested backup and restore |
+| NFR-6 | Security | Passwords hashed; automated tests show each role is denied actions it should not perform |
+| NFR-8 | Accessibility | Core pages meet WCAG 2.2 AA |
+| NFR-9 | Usability | Core flow works on phone and desktop |
+| NFR-11 | Maintainability | Grading and permission rules covered by automated tests |
+
+IDs are kept from the first draft, so gaps in the numbering are intentional.

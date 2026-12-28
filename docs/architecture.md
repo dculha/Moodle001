@@ -1,0 +1,51 @@
+# Architecture
+
+## Style
+
+A modular monolith: one application and one relational database, divided internally into modules with clear boundaries. Microservices were rejected because they add deployment and data-consistency work with no benefit for one developer and about 500 users.
+
+## Modules
+
+Each module is a Django app.
+
+| Module | Owns | Depends on |
+|---|---|---|
+| **Identity** | User, sign-in, password reset | None |
+| **Files** | StoredFile, upload checks, storage | None |
+| **Courses** | Category, Course, Enrolment, Section, CourseItem | Identity, Files |
+| **Assignments** | Assignment, Submission | Courses, Files |
+| **Grading** | Grade, release, course totals | Courses, Assignments |
+
+Dependencies go one way only. Assignments must refuse submissions once work is graded, so it defines a small "is this locked?" check that Grading implements.
+
+## Layers within a module
+
+1. **Interface:** handles requests and displays pages
+2. **Application:** runs use cases, checks permissions and controls transactions
+3. **Domain:** holds rules such as grade limits and late submission, testable without a database
+
+Django models mix data and database code, so rules are kept in separate plain functions or classes, not in views or templates.
+
+## Key decisions
+
+| Decision | Reason |
+|---|---|
+| Permissions are checked in the application layer through one shared policy | Hiding a button is never the protection |
+| File contents are stored outside the database and the public web folder; every download passes a permission check | Submissions and hidden items must not be reachable by direct link |
+| Server-rendered pages, no separate frontend or API | Avoids building and testing two applications |
+| Django's built-in admin is a developer tool only | It would bypass our permission checks and rules |
+
+## Technology
+
+| Need | Choice |
+|---|---|
+| Language and framework | Python, Django (long-term support version) |
+| Database | PostgreSQL |
+| Pages | Django templates |
+| Small interactions | HTMX, only where needed |
+| Styling | Bootstrap |
+| Tests | pytest; Playwright for the core flow |
+| Uploaded files | Private local folder |
+| Local setup | Docker for PostgreSQL only |
+
+Laravel, Spring Boot and ASP.NET Core were considered. Django was chosen for its built-in sign-in, password reset, forms, migrations and testing, and because its apps map well to the modules above. The university imposes no known technology constraints.

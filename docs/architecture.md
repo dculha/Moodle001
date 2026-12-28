@@ -33,19 +33,19 @@ Django models mix data and database code, so rules are kept in separate plain fu
 | Permissions are checked in the application layer through one shared policy | Hiding a button is never the protection |
 | File contents are stored outside the database and the public web folder; every download passes a permission check | Submissions and hidden items must not be reachable by direct link |
 | Server-rendered pages, no separate frontend or API | Avoids building and testing two applications |
-| Django's built-in admin is a developer tool only | It would bypass our permission checks and rules |
+| Django's built-in admin is not installed; if added later, it is a developer tool only | It would bypass our permission checks and rules |
 
 ## Technology
 
 | Need | Choice |
 |---|---|
-| Language and framework | Python, Django (long-term support version) |
-| Database | PostgreSQL |
+| Language and framework | Python 3.13, Django 5.2 (long-term support version) |
+| Database | PostgreSQL 17 |
 | Pages | Django templates |
 | Small interactions | HTMX, only where needed |
 | Styling | Bootstrap |
 | Tests | pytest; Playwright for the core flow |
 | Uploaded files | Private local folder |
-| Local setup | Docker for PostgreSQL only |
+| Local setup | PostgreSQL installed through Homebrew; Docker is not used |
 
 Laravel, Spring Boot and ASP.NET Core were considered. Django was chosen for its built-in sign-in, password reset, forms, migrations and testing, and because its apps map well to the modules above. The university imposes no known technology constraints.

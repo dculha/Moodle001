@@ -30,10 +30,12 @@ def create_category(actor, *, name):
     return _save_category(Category(name=name))
 
 
+@transaction.atomic
 def rename_category(actor, category_id, *, name):
-    category = get_category(actor, category_id)
+    require_admin(actor)
+    category = get_object_or_404(Category.objects.select_for_update(), pk=category_id)
     category.name = name
-    return _save_category(category)
+    return _save_category(category, update_fields=["name"])
 
 
 def delete_category(actor, category_id):
@@ -48,10 +50,10 @@ def delete_category(actor, category_id):
     return category
 
 
-def _save_category(category):
+def _save_category(category, **kwargs):
     try:
         with transaction.atomic():
-            category.save()
+            category.save(**kwargs)
     except IntegrityError:
         raise ValidationError({"name": "Another category already has this name."}) from None
     return category
@@ -78,9 +80,11 @@ def list_own_enrolments(actor):
     )
 
 
+@transaction.atomic
 def create_course(actor, *, category, code, title, description):
     """Create a course, hidden from students until someone makes it visible."""
     require_admin(actor)
+    _lock_category(category)
     course = Course(category=category, code=code, title=title, description=description)
     return _save_course(course)
 
@@ -90,6 +94,8 @@ def update_course(actor, course_id, **changes):
     course, access = require_change(actor, course_id)
     if not access.can_edit_fields(changes):
         raise PermissionDenied("Only an administrator can change this.")
+    if "category" in changes:
+        _lock_category(changes["category"])
     for field, value in changes.items():
         setattr(course, field, value)
     return _save_course(course, update_fields=list(changes))
@@ -102,6 +108,12 @@ def set_course_archived(actor, course_id, *, is_archived):
     course.is_archived = is_archived
     course.save(update_fields=["is_archived"])
     return course
+
+
+def _lock_category(category):
+    """Keep the category from being deleted until the course using it is saved."""
+    if not Category.objects.select_for_update().filter(pk=category.pk).exists():
+        raise ValidationError({"category": "This category was just deleted. Choose another."})
 
 
 def _save_course(course, **kwargs):

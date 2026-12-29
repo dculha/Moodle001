@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.item.title }} – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+{% with item=quiz.item %}
+<p><a href="{% url 'course_detail' course.pk %}#item-{{ item.pk }}">Back to {{ course.title }}</a></p>
+<h1>{{ item.title }}</h1>
+{% if not item.is_visible or not item.section.is_visible %}<p><span class="badge text-bg-warning">Hidden from students</span></p>{% endif %}
+<ul class="list-unstyled">
+  <li><strong>Due:</strong> {{ quiz.due_at|date:"j F Y, H:i" }}</li>
+  <li><strong>Attempts allowed:</strong> {{ quiz.max_attempts }}{% if quiz.max_attempts > 1 %}, the best one counts{% endif %}</li>
+  <li><strong>Questions:</strong> {{ quiz.question_count }}</li>
+  <li><strong>Maximum points:</strong> {{ quiz.max_points }}</li>
+</ul>
+{{ instructions }}
+{% if not access.can_manage %}
+<p>This quiz cannot be taken yet.</p>
+{% else %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% if access.can_change %}<a class="btn btn-outline-primary" href="{% url 'quiz_edit' course.pk item.pk %}">Edit quiz</a>{% endif %}
+  {% if rows %}<a class="btn btn-outline-primary" href="{% url 'quiz_preview' course.pk item.pk %}">Preview</a>{% endif %}
+</div>
+<h2>Questions</h2>
+{% for row in rows %}
+{% with question=row.question number=forloop.counter %}
+<section class="card mb-3" id="question-{{ question.pk }}" aria-labelledby="question-title-{{ question.pk }}">
+  <div class="card-header bg-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h3 class="h5 mb-0 d-inline" id="question-title-{{ question.pk }}">Question {{ number }}</h3>
+      <span class="text-body-secondary">{{ question.get_type_display }}, {{ question.points }} point{{ question.points|pluralize }}</span>
+    </div>
+    {% if access.can_change %}
+    <div class="d-flex flex-wrap gap-1">
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'question_edit' course.pk item.pk question.pk %}">Edit<span class="visually-hidden"> question {{ number }}</span></a>
+      {% if not forloop.first %}<form method="post" action="{% url 'question_move_up' course.pk item.pk question.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Move up<span class="visually-hidden">: question {{ number }}</span></button></form>{% endif %}
+      {% if not forloop.last %}<form method="post" action="{% url 'question_move_down' course.pk item.pk question.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Move down<span class="visually-hidden">: question {{ number }}</span></button></form>{% endif %}
+      <a class="btn btn-sm btn-outline-danger" href="{% url 'question_delete' course.pk item.pk question.pk %}">Delete<span class="visually-hidden"> question {{ number }}</span></a>
+    </div>
+    {% endif %}
+  </div>
+  <div class="card-body text-break">
+    {{ row.text }}
+    {% if question.type == "short" %}<p class="mb-1">Accepted answers:</p>{% endif %}
+    <ul class="mb-0">
+      {% for option in question.options.all %}<li>{{ option.text }}{% if option.is_correct and question.type != "short" %} <span class="badge text-bg-success">Correct</span>{% endif %}</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+{% endwith %}
+{% empty %}
+<p>There are no questions yet.</p>
+{% endfor %}
+{% if access.can_change %}
+<div class="d-flex flex-wrap gap-2">
+  {% for value, label in question_types %}<a class="btn btn-outline-primary" href="{% url 'question_create' course.pk item.pk value %}">Add {{ label|lower }} question</a>{% endfor %}
+</div>
+{% endif %}
+{% endif %}
+{% endwith %}
+{% endblock %}

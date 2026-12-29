@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Preview – {{ quiz.item.title }} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-8">
+  <h1>Preview of {{ quiz.item.title }}</h1>
+  <p><a href="{% url 'quiz_detail' course.pk quiz.item_id %}">Back to {{ quiz.item.title }}</a></p>
+  <div class="alert alert-info">Students will see the questions like this. Answers you give here are not saved.</div>
+  {{ instructions }}
+  <form>
+    {% include "quizzes/questions.html" %}
+  </form>
+</div>
+{% endblock %}

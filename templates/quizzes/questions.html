@@ -1,0 +1,23 @@
+{# What students see, so nothing here may reveal which options are correct. #}
+{% for row in rows %}
+{% with question=row.question %}
+<section class="mb-4 text-break" aria-labelledby="question-title-{{ question.pk }}">
+  <h2 class="h4" id="question-title-{{ question.pk }}">Question {{ forloop.counter }} <span class="fs-6 fw-normal text-body-secondary">{{ question.points }} point{{ question.points|pluralize }}</span></h2>
+  <div id="question-text-{{ question.pk }}">{{ row.text }}</div>
+  {% if question.type == "short" %}
+  <input class="form-control" type="text" name="question-{{ question.pk }}" maxlength="200" autocomplete="off" aria-labelledby="question-title-{{ question.pk }} question-text-{{ question.pk }}">
+  {% else %}
+  <div role="radiogroup" aria-labelledby="question-title-{{ question.pk }} question-text-{{ question.pk }}">
+    {% for option in question.options.all %}
+    <div class="form-check">
+      <input class="form-check-input" type="radio" name="question-{{ question.pk }}" id="option-{{ option.pk }}" value="{{ option.pk }}">
+      <label class="form-check-label" for="option-{{ option.pk }}">{{ option.text }}</label>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endwith %}
+{% empty %}
+<p>There are no questions yet.</p>
+{% endfor %}

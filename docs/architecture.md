@@ -14,11 +14,12 @@ Each module is a Django app.
 | **Files** | StoredFile, upload checks, storage | None |
 | **Courses** | Category, Course, Enrolment, Section, CourseItem | Identity, Files |
 | **Assignments** | Assignment, Submission | Courses, Files |
-| **Grading** | Grade, release, course totals | Courses, Assignments |
+| **Quizzes** | Quiz, Question, Option | Courses |
+| **Grading** | Grade, release, course totals | Courses, Assignments; from M8 also Quizzes |
 
 Dependencies go one way only. Where a module needs an answer from one built on top of it, it defines a small hook in `hooks.py` that the other fills in at startup:
 
-- Courses asks "does this enrolment have work?" before changing a role, and which pages handle assignment items. Assignments answers.
+- Courses asks "does this enrolment have work?" before changing a role, and which pages handle assignment and quiz items. Assignments and Quizzes answer.
 - Courses shows links on the course page for modules above it. Grading adds "Grades".
 - Assignments asks "is this graded?" before accepting work, whether a new maximum grade is allowed, and for the grades to show on its pages. Grading answers.
 

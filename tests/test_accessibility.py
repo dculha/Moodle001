@@ -23,6 +23,7 @@ from courses import content
 from courses.models import Category, Course, Enrolment
 from courses.rules import STUDENT, TEACHER
 from grading import services as grading_services
+from quizzes import services as quiz_services
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -102,6 +103,27 @@ def people():
         )
     grading_services.release_grades(teacher, course.pk, graded)
 
+    quiz = quiz_services.add_quiz(
+        teacher,
+        course.pk,
+        section_id=section.pk,
+        title="Short quiz",
+        is_visible=True,
+        instructions="Answer **all** questions",
+        due_at=timezone.now() + timedelta(days=1),
+        max_attempts=2,
+    ).item_id
+    questions = [
+        quiz_services.add_question(
+            teacher, course.pk, quiz, type=type, text=f"A {type} question", points=2, options=options
+        ).pk
+        for type, options in {
+            "choice": [("One", True), ("a-long-option-that-does-not-fit-on-a-narrow-screen", False)],
+            "true-false": [("True", True), ("False", False)],
+            "short": [("Yes", True)],
+        }.items()
+    ]
+
     uid = urlsafe_base64_encode(force_bytes(late.pk))
     work = sam.submissions.first()
     everyone = [
@@ -113,6 +135,7 @@ def people():
         url("item_detail", course.pk, items["page"]),
         url("item_detail", course.pk, items["file"]),
         *(url("assignment_detail", course.pk, item_id) for item_id in assignments),
+        url("quiz_detail", course.pk, quiz),
         "/nothing-here/",
     ]
     return {
@@ -146,6 +169,12 @@ def people():
             url("grade", course.pk, graded, sam.pk),
             url("grade", course.pk, late_work, sam.pk),
             url("grade_remove", course.pk, graded, sam.pk),
+            url("quiz_create", course.pk, section.pk),
+            url("quiz_edit", course.pk, quiz),
+            url("quiz_preview", course.pk, quiz),
+            url("question_create", course.pk, quiz, "choice"),
+            *(url("question_edit", course.pk, quiz, question) for question in questions),
+            url("question_delete", course.pk, quiz, questions[0]),
         ],
         admin: [
             url("course_list"),
@@ -254,7 +283,10 @@ def test_keyboard(open_browser):
         };
     }"""
     count = """[...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]
-        .filter(e => e.type !== 'hidden' && !e.disabled).length"""
+        .filter(e => e.type !== 'hidden' && !e.disabled)
+        // Tab stops once at a group of radio buttons; the arrow keys do the rest.
+        .filter((e, i, all) => e.type !== 'radio' || all.findIndex(o => o.name === e.name) === i)
+        .length"""
     problems = []
     for name, page, addresses in open_browser(DESKTOP):
         for address in addresses:

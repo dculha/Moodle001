@@ -173,7 +173,7 @@ def test_refused_content_is_explained_and_not_saved(
 
 
 def test_unknown_item_type(as_user, teacher, course, section):
-    page = url("item_create", course.pk, section.pk, "quiz")
+    page = url("item_create", course.pk, section.pk, "forum")
     assert as_user(teacher).get(page).status_code == 404
 
 

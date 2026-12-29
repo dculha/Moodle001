@@ -37,7 +37,7 @@ A user can be a teacher in one course and a student in another.
 | FR-14 | Assignments | Teacher grading with written feedback |
 | FR-18 | Gradebook | Student sees own grades; teacher sees the whole course |
 
-### Next, once the core flow is finished, tested and documented
+### In progress, now that the core flow is finished
 
 | ID | Area | Requirement |
 |---|---|---|
@@ -56,7 +56,7 @@ A user can be a teacher in one course and a student in another.
 
 ### Out of scope
 
-Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private messaging, custom roles, course copy and backup, rubrics, group submission, question bank, conditional access, certificates, badges and activity reports.
+Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private messaging, custom roles, course copy and backup, rubrics, group submission, question bank, quiz time limits, saved quiz drafts, partial credit, essay questions, manual changes to quiz scores, conditional access, certificates, badges and activity reports.
 
 ## Milestones
 
@@ -69,8 +69,9 @@ Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private me
 | M4 | Assignments and submissions |
 | M5 | Grading and gradebook, completing the core flow |
 | M6 | Performance, accessibility, and backup and restore checks |
+| M7 | Quizzes: building and previewing them |
+| M8 | Quizzes: taking them, automatic scores, and quizzes in the gradebook |
 
-Quizzes (FR-16) follow M6.
 
 ## Non-functional requirements
 

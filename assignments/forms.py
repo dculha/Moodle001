@@ -1,7 +1,6 @@
 from django import forms
-from django.conf import settings
 
-from courses.forms import ItemForm
+from courses.forms import MARKDOWN_HELP, DueDateField, ItemForm
 from files.rules import MAX_SIZE
 from identity.forms import BootstrapMixin
 
@@ -19,13 +18,9 @@ class AssignmentForm(ItemForm):
     instructions = forms.CharField(
         required=False,
         widget=forms.Textarea(attrs={"rows": 10}),
-        help_text="Markdown: # Heading, **bold**, - list item, [link text](https://example.com)",
+        help_text=MARKDOWN_HELP,
     )
-    due_at = forms.DateTimeField(
-        label="Due date and time",
-        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
-        help_text=f"Time zone: {settings.TIME_ZONE}",
-    )
+    due_at = DueDateField()
     max_points = forms.IntegerField(label="Maximum grade", min_value=1, max_value=1000)
     accepts_late = forms.BooleanField(
         label="Accept late work",

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Delete question – {{ quiz.item.title }} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-8">
+  <h1>Delete this question?</h1>
+  {% if course.is_archived %}
+  <p>This course is archived, so it cannot be changed.</p>
+  <a href="{% url 'quiz_detail' course.pk quiz.item_id %}">Back to {{ quiz.item.title }}</a>
+  {% else %}
+  <div class="border rounded p-3 mb-3 text-break">{{ text }}</div>
+  <p>This cannot be undone.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-danger">Delete</button>
+    <a class="btn btn-link" href="{% url 'quiz_detail' course.pk quiz.item_id %}">Cancel</a>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

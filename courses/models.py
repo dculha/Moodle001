@@ -87,6 +87,7 @@ class ItemType(models.TextChoices):
     LINK = "link", "Link"
     VIDEO = "video", "Video"
     ASSIGNMENT = "assignment", "Assignment"  # details are in the assignments app
+    QUIZ = "quiz", "Quiz"  # details are in the quizzes app
 
 
 class CourseItem(models.Model):

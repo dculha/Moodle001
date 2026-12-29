@@ -11,6 +11,11 @@
 | UC-7 | Submit work | Student | Must be enrolled; accepts text or an allowed file; records the time; marks late work or refuses it, according to the setting |
 | UC-8 | Grade work | Teacher | Can grade with or without a submission; grade is between 0 and the maximum; feedback is optional; the student sees neither until release |
 | UC-9 | View grades | Student, teacher | Students see only their own released grades; teachers see everyone in their course |
+| UC-10 | Build a quiz | Teacher | Has instructions, a due date and a number of attempts; can add, edit, reorder and delete questions, and preview the quiz; students never see a hidden quiz, nor the correct answers |
+| UC-11 | Take a quiz | Student | Must be enrolled; the attempt limit and due date hold, also for simultaneous attempts; the score appears at once |
+| UC-12 | View quiz results | Student, teacher | Students see only their own attempts; teachers see everyone's; scores appear in the gradebook and the course total |
+
+UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
 ## Agreed rules
 
@@ -34,7 +39,7 @@
 18. **Text pages:** written in Markdown. Raw HTML is shown as text, and images are off because they would load from other sites.
 19. **Videos:** only YouTube and Vimeo are embedded. Videos elsewhere are added as links.
 20. **Deleting content:** deleting an item is permanent, removes its file and asks for confirmation. Only an empty section can be deleted.
-21. **New sections and items:** start visible, because the course itself starts hidden.
+21. **New sections and items:** start visible, because the course itself starts hidden. Quizzes start hidden, so that they can be built first.
 22. **What a student submits:** text, one file or both. When replacing work, the earlier file is kept unless the student chooses a new one or removes it.
 23. **Due dates:** every assignment has one. All dates are shown and entered in one time zone, Europe/Istanbul by default.
 24. **Late work:** judged by the current due date, so an extension clears late marks. Replacing on-time work after the due date makes it late, and the student is warned first. If the due date passes while the form is open, nothing is saved until the student has seen the warning and submits again.
@@ -47,3 +52,10 @@
 31. **Work replaced during grading:** if the student hands in work after the teacher opened the grading page, nothing is saved and the teacher is shown the new work.
 32. **What counts in the total:** released grades of visible assignments, for students and teachers alike. Ungraded work does not count, so teachers enter 0 for missing work.
 33. **Changing the maximum grade:** it cannot go below the highest points already given. Changing it changes the percentages.
+34. **Quiz questions:** multiple choice (2 to 10 options, one correct), true/false, or short answer. Each is worth a whole number of points, and the quiz's maximum is their sum.
+35. **Short answers:** the teacher lists the accepted answers. Capitals and extra spaces do not matter, and I, İ, ı and i count as the same letter.
+36. **Attempts:** a quiz allows 1 to 10, and the best one counts. None are accepted after the due date.
+37. **Handing in a quiz:** all questions are on one page and nothing is saved before that. The student is warned once about unanswered questions, which score 0.
+38. **Quiz feedback:** students see their score at once, and the correct answers only after the due date.
+39. **Changing a quiz with attempts:** questions cannot be added, removed or given other points. Wording and correct answers can be changed, and every attempt is then scored again. The quiz can be hidden but not deleted.
+40. **Quizzes in the total:** scores of visible quizzes count without being released. After the due date, a quiz that was not taken counts as 0.

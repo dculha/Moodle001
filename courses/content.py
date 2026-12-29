@@ -47,7 +47,7 @@ def get_item(actor, course_id, item_id):
 def add_section(actor, course_id, *, title, is_visible):
     course, _ = require_change(actor, course_id)
     return course.sections.create(
-        title=title, is_visible=is_visible, position=_next_position(course.sections)
+        title=title, is_visible=is_visible, position=next_position(course.sections)
     )
 
 
@@ -64,7 +64,7 @@ def update_section(actor, course_id, section_id, *, title, is_visible):
 def move_section(actor, course_id, section_id, direction):
     course, _ = require_change(actor, course_id)
     section = get_object_or_404(course.sections, pk=section_id)
-    _move(course.sections, section, direction)
+    swap_places(course.sections, section, direction)
     return section
 
 
@@ -112,7 +112,7 @@ def update_item(actor, course_id, item_id, *, section_id, title, is_visible, con
 def move_item(actor, course_id, item_id, direction):
     course, _ = require_change(actor, course_id)
     item = _find_item(course, item_id)
-    _move(item.section.items, item, direction)
+    swap_places(item.section.items, item, direction)
     return item
 
 
@@ -137,7 +137,7 @@ def place_item(course, item, *, section_id, title, is_visible):
     lock from require_change. An item new to a section goes last."""
     if section_id != item.section_id:
         item.section = get_object_or_404(course.sections, pk=section_id)
-        item.position = _next_position(item.section.items)
+        item.position = next_position(item.section.items)
     item.title, item.is_visible = title, is_visible
 
 
@@ -164,15 +164,16 @@ def _set_content(item, content, store):
         raise ValidationError({"content": error.messages}) from None
 
 
-# The course is locked during every change, so positions cannot collide.
+# Also used for quiz questions. The course is locked during every change, so
+# positions cannot collide.
 
 
-def _next_position(siblings):
+def next_position(siblings):
     highest = siblings.aggregate(highest=Max("position"))["highest"]
     return 0 if highest is None else highest + 1
 
 
-def _move(siblings, moved, direction):
+def swap_places(siblings, moved, direction):
     """Swap places with the neighbour, or do nothing at either end."""
     ordered = list(siblings.order_by("position"))
     index = ordered.index(moved) + direction

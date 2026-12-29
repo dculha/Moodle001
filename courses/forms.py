@@ -1,9 +1,26 @@
 from django import forms
+from django.conf import settings
 
 from files.rules import MAX_SIZE
 from identity.forms import BootstrapMixin
 
 from .models import Category, ItemType, Role, Section
+
+MARKDOWN_HELP = (
+    "Markdown: # Heading, **bold**, - list item, [link text](https://example.com)"
+)
+
+
+class DueDateField(forms.DateTimeField):
+    def __init__(self, **kwargs):
+        super().__init__(
+            label="Due date and time",
+            widget=forms.DateTimeInput(
+                attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
+            ),
+            help_text=f"Time zone: {settings.TIME_ZONE}",
+            **kwargs,
+        )
 
 
 class CategoryForm(BootstrapMixin, forms.Form):
@@ -60,7 +77,7 @@ class PageForm(ItemForm):
     content = forms.CharField(
         label="Text",
         widget=forms.Textarea(attrs={"rows": 15}),
-        help_text="Markdown: # Heading, **bold**, - list item, [link text](https://example.com)",
+        help_text=MARKDOWN_HELP,
     )
 
 

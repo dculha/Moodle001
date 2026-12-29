@@ -263,6 +263,15 @@ def test_removing_a_grade_unlocks_the_work(as_user, teacher, student, work_ids):
     assert Submission.objects.get().text == "Second"
 
 
+def test_removing_the_grade_of_an_unenrolled_student_without_work(as_user, teacher, work_ids):
+    give(teacher, work_ids, points="0")
+    Enrolment.objects.filter(role=STUDENT).update(is_active=False)
+    response = as_user(teacher).post(url("grade_remove", *work_ids), follow=True)
+    assert response.status_code == 200
+    assert "The grade of Sam was removed." in response.content.decode()
+    assert not Grade.objects.exists()
+
+
 def test_maximum_cannot_go_below_points_given(as_user, teacher, assignment, work_ids, section):
     give(teacher, work_ids, points="15.5")
     data = {"title": "Essay", "due_at": "2030-06-01T12:00", "section": section.pk}
@@ -328,7 +337,8 @@ def test_both_see_the_same_total(
         for title, maximum in (("Essay", 20), ("Lab", 10), ("Draft", 50), ("Secret", 40))
     }
     add_assignment("Ungraded", 100)
-    for title, points in (("Essay", "15.5"), ("Lab", "0"), ("Draft", "33"), ("Secret", "39")):
+    points_given = {"Essay": "15.5", "Lab": "0", "Draft": "33.25", "Secret": "39.75"}
+    for title, points in points_given.items():
         give(teacher, (course.pk, items[title], enrolment.pk), points=points, feedback=title)
         if title != "Draft":
             services.release_grades(teacher, course.pk, items[title])
@@ -337,15 +347,15 @@ def test_both_see_the_same_total(
     total = "15.50 of 30 (51.7%)"
     page = page_of(as_user(student), "course_grades", course.pk)
     assert total in page and "Ungraded" in page and "No grade yet" in page
-    assert "33" not in page and "Secret" not in page and "39" not in page
+    assert "33.25" not in page and "Secret" not in page and "39.75" not in page
 
     page = page_of(as_user(teacher), "course_grades", course.pk)
-    assert total in page and "33" in page and "39" in page and "Hidden from students" in page
+    assert total in page and "33.25" in page and "39.75" in page and "Hidden from students" in page
 
     CourseItem.objects.filter(pk=items["Secret"]).update(is_visible=True)
     Section.objects.update(is_visible=False)
     page = page_of(as_user(student), "course_grades", course.pk)
-    assert "15.50" not in page and "39" not in page
+    assert "15.50" not in page and "39.75" not in page
 
     for name in "abcdefgh":
         user = make_user(name)

@@ -74,7 +74,8 @@ def grade_remove(request, course_id, item_id, enrolment_id):
             messages.error(request, error.messages[0])
         else:
             messages.success(request, f"The grade of {work.enrolment.user.name} was removed.")
-        return redirect("grade", *ids)
+        # Not the grading page: a former student without work no longer has one.
+        return redirect("assignment_detail", course_id, item_id)
     return render(request, "grading/grade_remove.html", {"work": work, "course_id": course_id})
 
 

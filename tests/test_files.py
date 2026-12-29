@@ -6,6 +6,7 @@ import zipfile
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import Http404
 
@@ -103,3 +104,38 @@ def test_missing_contents_give_not_found(upload_folder):
     stored_paths(upload_folder)[0].unlink()
     with pytest.raises(Http404):
         download(stored)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_new_file_survives_when_the_old_one_cannot_be_deleted(upload_folder, monkeypatch):
+    with file_transaction() as store:
+        old = store(SimpleUploadedFile("old.pdf", PDF))
+    storage, old_name = old.file.storage, old.file.name
+    really_delete = FileSystemStorage.delete
+
+    def fail_for_old_file(self, name):
+        if name == old_name:
+            raise PermissionError
+        really_delete(self, name)
+
+    monkeypatch.setattr(FileSystemStorage, "delete", fail_for_old_file)
+    with file_transaction() as store:
+        new = store(SimpleUploadedFile("new.pdf", PDF))
+        delete_file(old)
+    assert list(StoredFile.objects.all()) == [new]
+    assert storage.exists(new.file.name)
+
+
+@pytest.mark.django_db
+def test_partly_written_file_is_removed(upload_folder, monkeypatch):
+    def disk_full(self, name, contents):
+        path = upload_folder / name
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"%PDF")
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(FileSystemStorage, "_save", disk_full)
+    with pytest.raises(OSError, match="No space"), file_transaction() as store:
+        store(SimpleUploadedFile("notes.pdf", PDF))
+    assert not stored_paths(upload_folder)
+    assert not StoredFile.objects.exists()

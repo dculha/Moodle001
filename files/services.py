@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from django.db import transaction
 from django.http import FileResponse, Http404
 
-from .models import StoredFile
+from .models import StoredFile, random_path
 from .rules import HEAD_SIZE, check_upload
 
 logger = logging.getLogger(__name__)
@@ -19,27 +19,29 @@ logger = logging.getLogger(__name__)
 def file_transaction():
     """A transaction that yields a function for storing uploads, and removes
     them from disk again if the transaction fails."""
-    stored = []
+    storage = StoredFile._meta.get_field("file").storage
+    names = []
 
     def store(upload):
         upload.seek(0)
         head = upload.read(HEAD_SIZE)
         upload.seek(0)
         content_type = check_upload(upload.name, upload.size, head)
-        record = StoredFile(
-            original_name=upload.name, content_type=content_type, size=upload.size
+        name = random_path(None, upload.name)
+        names.append(name)  # before writing, so that a partial file is removed too
+        return StoredFile.objects.create(
+            file=storage.save(name, upload),
+            original_name=upload.name,
+            content_type=content_type,
+            size=upload.size,
         )
-        record.file.save(upload.name, upload, save=False)
-        stored.append(record.file)
-        record.save()
-        return record
 
     try:
         with transaction.atomic():
             yield store
     except BaseException:
-        for file in stored:
-            file.storage.delete(file.name)
+        for name in names:
+            _delete_contents(storage, name)
         raise
 
 
@@ -47,7 +49,16 @@ def delete_file(stored_file):
     """Delete the record now, and the contents once the transaction has succeeded."""
     storage, name = stored_file.file.storage, stored_file.file.name
     stored_file.delete()
-    transaction.on_commit(lambda: storage.delete(name))
+    transaction.on_commit(lambda: _delete_contents(storage, name))
+
+
+def _delete_contents(storage, name):
+    """Only log a failure: a leftover file is harmless, but raising here would
+    make a change that was already saved look as if it had failed."""
+    try:
+        storage.delete(name)
+    except OSError:
+        logger.exception("Could not delete the stored contents %s", name)
 
 
 def download(stored_file):

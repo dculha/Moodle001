@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Log{% if course %} – {{ course.title }}{% endif %} – LMS{% endblock %}
+{% block content %}
+{% if course %}<p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>{% endif %}
+<h1>{% if course %}Log{% else %}Log of all changes{% endif %}</h1>
+<p>Changes to grades, quiz questions, roles and enrolments{% if not course %}, and to accounts{% endif %}. Names are shown as they were at the time.</p>
+<form method="get" role="search" class="row g-2 align-items-end mb-3">
+  {% for field in form %}
+  <div class="col-sm-6 col-md-3">
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.errors %}<div class="text-danger">{{ field.errors }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="col-auto"><button class="btn btn-outline-primary">Filter</button></div>
+</form>
+{% if page.object_list %}
+<div class="table-responsive position-relative" tabindex="0" role="region" aria-label="Log entries">
+  <table class="table">
+    <thead><tr><th scope="col">Time</th><th scope="col">Change</th><th scope="col">Concerns</th>{% if not course %}<th scope="col">Course</th>{% endif %}<th scope="col">Assignment or quiz</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Details</th><th scope="col">Done by</th></tr></thead>
+    <tbody>
+      {% for entry in page %}
+      <tr>
+        <td class="text-nowrap">{{ entry.created_at|date:"j M Y, H:i:s" }}</td>
+        <td>{{ entry.get_action_display }}</td>
+        <td>{{ entry.subject_name }}</td>
+        {% if not course %}<td>{{ entry.course_name }}</td>{% endif %}
+        <td>{{ entry.item_name }}</td>
+        <td>{{ entry.old }}</td>
+        <td>{{ entry.new }}</td>
+        <td>{{ entry.details }}</td>
+        <td>{{ entry.actor_name }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>There are no matching entries.</p>
+{% endif %}
+{% include "includes/pagination.html" %}
+{% endblock %}

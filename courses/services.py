@@ -6,6 +6,8 @@ from django.db.models import Count, ProtectedError, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from audit import services as audit
+from audit.models import Action
 from identity.models import User
 from identity.policy import require_admin
 from identity.services import list_users
@@ -164,7 +166,9 @@ def enrol(actor, course_id, *, email, role):
         raise ValidationError("No active user has this email address.")
     enrolment = Enrolment.objects.filter(user=user, course=course).first()
     if enrolment is None:
-        return Enrolment.objects.create(user=user, course=course, role=role)
+        enrolment = Enrolment.objects.create(user=user, course=course, role=role)
+        _record(actor, Action.ENROLLED, enrolment, new=Role(role).label)
+        return enrolment
     if enrolment.is_active:
         raise ValidationError(f"{user.name} is already enrolled in this course.")
     if not access.can_manage_role(enrolment.role):
@@ -172,8 +176,10 @@ def enrol(actor, course_id, *, email, role):
             f"{user.name} was a teacher in this course. Ask an administrator to enrol them."
         )
     _check_role_change(enrolment, role)
+    old_role = enrolment.get_role_display()
     enrolment.role, enrolment.is_active = role, True
     enrolment.save(update_fields=["role", "is_active"])
+    _record(actor, Action.ENROLLED_AGAIN, enrolment, old=old_role, new=Role(role).label)
     return enrolment
 
 
@@ -186,6 +192,7 @@ def unenrol(actor, course_id, enrolment_id):
         raise PermissionDenied("Only an administrator can unenrol teachers.")
     enrolment.is_active = False
     enrolment.save(update_fields=["is_active"])
+    _record(actor, Action.UNENROLLED, enrolment, old=enrolment.get_role_display())
     return enrolment
 
 
@@ -195,9 +202,16 @@ def change_role(actor, course_id, enrolment_id, *, role):
     course, _ = require_change(actor, course_id)
     enrolment = _get_active_enrolment(course, enrolment_id)
     _check_role_change(enrolment, role)
-    enrolment.role = Role(role)
-    enrolment.save(update_fields=["role"])
+    if role != enrolment.role:
+        old_role = enrolment.get_role_display()
+        enrolment.role = Role(role)
+        enrolment.save(update_fields=["role"])
+        _record(actor, Action.ROLE_CHANGED, enrolment, old=old_role, new=Role(role).label)
     return enrolment
+
+
+def _record(actor, action, enrolment, **values):
+    audit.record(actor, action, subject=enrolment.user, course=enrolment.course, **values)
 
 
 def _check_role_change(enrolment, role):
@@ -212,3 +226,17 @@ def _get_active_enrolment(course, enrolment_id):
     return get_object_or_404(
         course.enrolments.select_related("user"), pk=enrolment_id, is_active=True
     )
+
+
+# The log
+
+
+def search_log(actor, **filters):
+    """Every entry. Email addresses can be searched because admins see them all."""
+    require_admin(actor)
+    return audit.search(by_email=True, **filters)
+
+
+def search_course_log(actor, course_id, **filters):
+    require_manage(actor, course_id)
+    return audit.search(course_id=course_id, **filters)

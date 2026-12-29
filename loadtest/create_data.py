@@ -22,6 +22,8 @@ from django.db import connection  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
 from assignments.models import Assignment, Submission  # noqa: E402
+from audit import services as audit  # noqa: E402
+from audit.models import Action, Entry  # noqa: E402
 from courses import content  # noqa: E402
 from courses.models import Category, Course, CourseItem, Enrolment, ItemType  # noqa: E402
 from courses.rules import STUDENT, TEACHER  # noqa: E402
@@ -124,7 +126,7 @@ def main():
                 for enrolment in submitted
             )
             if index < GRADED:
-                Grade.objects.bulk_create(
+                grades = Grade.objects.bulk_create(
                     Grade(
                         assignment=assignment,
                         enrolment=enrolment,
@@ -136,6 +138,18 @@ def main():
                     )
                     for enrolment in submitted
                 )
+                Entry.objects.bulk_create(
+                    audit.build(
+                        teachers[number],
+                        action,
+                        subject=grade.enrolment.user,
+                        course=course,
+                        item=item.title,
+                        new=f"{grade.points:.2f} of 20",
+                    )
+                    for action in (Action.GRADE_GIVEN, Action.GRADE_RELEASED)
+                    for grade in grades
+                )
         for index in range(QUIZZES):
             add_quiz(admin, course, sections[index], enrolments, now, is_open=index == QUIZZES - 1)
     with connection.cursor() as cursor:
@@ -143,7 +157,7 @@ def main():
     print(
         f"{User.objects.count()} users, {Course.objects.count()} courses, "
         f"{Submission.objects.count()} submissions, {Grade.objects.count()} grades, "
-        f"{Attempt.objects.count()} quiz attempts"
+        f"{Attempt.objects.count()} quiz attempts, {Entry.objects.count()} log entries"
     )
 
 

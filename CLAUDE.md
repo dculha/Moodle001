@@ -24,7 +24,7 @@ PostgreSQL 17 must be running locally with a role `lms` (password `lms`, `CREATE
 
 A modular monolith with server-rendered pages. `docs/` is the source of truth: `requirements.md` (scope), `use-cases.md` (acceptance criteria and agreed rules), `domain-model.md` (entities and invariants), `architecture.md` (modules, layers, decisions), `quality-report.md` (measured results). Update these when a decision changes.
 
-- Each module is a Django app. They are `identity`, `files`, `courses`, `assignments`, `quizzes` and `grading`. Dependencies go one way, as listed in `architecture.md`.
+- Each module is a Django app. They are `audit`, `identity`, `files`, `courses`, `assignments`, `quizzes` and `grading`. Dependencies go one way, as listed in `architecture.md`.
 - Permission checks and transactions belong in the application layer, not in views or templates. Domain rules are plain functions or classes testable without a database.
 - `LoginRequiredMiddleware` protects every page; mark public views with `login_not_required`. Role checks go through `identity/policy.py`, called from each app's `services.py`; domain rules go in `rules.py`.
 - Anything inside a course goes through `courses/policy.py`: `require_view`, `require_manage` or, for writes, `require_change` inside a transaction (it locks the course and refuses archived ones). Users who may not see a course get 404, not 403.
@@ -34,6 +34,7 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - A quiz is a `CourseItem` plus a `Quiz` row, like an assignment. Only `quizzes.services.list_questions` and `get_question` return correct answers, and both require `require_manage`. Never send students `Option.is_correct` or accepted short answers: their pages use `StudentQuestion`, and `get_attempt` adds correct answers only after the due date.
 - `Attempt.points` is stored. Anything that changes how answers are scored must call `_score_again`.
 - A `Grade` belongs to an enrolment and an assignment, not to a submission. Quiz scores are not grades; the gradebook reads them through `quizzes.services.get_course_results`. Never show a student a grade without `released_at`.
+- Changes to grades, roles, enrolments and account status must call `audit.services.record` in the same transaction, only when something changed. Never log feedback text.
 - Store uploads inside `files.services.file_transaction()` and serve them only with `files.services.download()` after a permission check. `media/` is private and must never be published by a web server.
 - Shared test fixtures are in `tests/conftest.py`. Two `pytest` processes at once need different `LMS_DB_NAME` values, or they clash over one test database; the named database need not exist.
 - `tests/test_core_flow.py` runs the core flow in a real browser. Create its data before Playwright starts, because Django refuses database access while it runs.

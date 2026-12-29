@@ -14,7 +14,8 @@
       <div class="d-flex flex-wrap align-items-center gap-3">
         {% if user.is_authenticated %}
           {% if user.is_admin %}<a href="{% url 'course_list' %}">Courses</a>
-          <a href="{% url 'user_list' %}">Users</a>{% endif %}
+          <a href="{% url 'user_list' %}">Users</a>
+          <a href="{% url 'full_log' %}">Log</a>{% endif %}
           <a href="{% url 'profile' %}">{{ user.name }}</a>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}

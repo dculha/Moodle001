@@ -13,6 +13,9 @@ from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
+from audit import services as audit
+from audit.models import Action
+
 from .models import User
 from .policy import require_admin
 from .rules import check_own_admin_access
@@ -48,6 +51,8 @@ def create_user(actor, *, name, email, is_admin, build_absolute_uri):
     try:
         with transaction.atomic():
             user = User.objects.create_user(email, name, is_admin=is_admin)
+            if is_admin:
+                audit.record(actor, Action.ADMIN_GIVEN, subject=user, details="New account")
     except IntegrityError:
         raise _email_taken() from None
     return user, _send_invitation(user, build_absolute_uri)
@@ -67,8 +72,12 @@ def update_user(actor, user_id, *, name, email, is_admin, build_absolute_uri):
                 is_self=user.pk == actor.pk, is_admin=is_admin, is_active=user.is_active
             )
             invite = email != user.email and user.is_active and not user.has_usable_password()
+            role_changed = is_admin != user.is_admin
             user.name, user.email, user.is_admin = name, email, is_admin
             user.save(update_fields=["name", "email", "is_admin"])
+            if role_changed:
+                action = Action.ADMIN_GIVEN if is_admin else Action.ADMIN_REMOVED
+                audit.record(actor, action, subject=user)
     except IntegrityError:
         raise _email_taken() from None
     return user, _send_invitation(user, build_absolute_uri) if invite else None
@@ -82,6 +91,9 @@ def set_user_active(actor, user_id, *, is_active):
     check_own_admin_access(
         is_self=user.pk == actor.pk, is_admin=user.is_admin, is_active=is_active
     )
+    if is_active != user.is_active:
+        action = Action.REACTIVATED if is_active else Action.SUSPENDED
+        audit.record(actor, action, subject=user)
     user.is_active = is_active
     if not is_active:
         user.session_version += 1

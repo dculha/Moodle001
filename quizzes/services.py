@@ -15,6 +15,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from audit import services as audit
+from audit.models import Action
 from courses import content
 from courses.models import CourseItem, ItemType
 from courses.policy import require_change, require_manage, require_student, require_view
@@ -155,12 +157,35 @@ def update_question(actor, course_id, item_id, question_id, *, text, points, opt
             raise ValidationError(
                 "Students have taken this quiz, so options cannot be added or removed."
             )
+    old_text = question.text
+    old_options = [(option.text, option.is_correct) for option in question.options.all()]
     question.text, question.points = text, points
     question.save()
     _save_options(question, options)
     if quiz.has_attempts:
-        _score_again(quiz)
+        count = _score_again(quiz)
+        if (text, options) != (old_text, old_options):
+            _record_correction(actor, quiz, question, old_options, options, count)
     return question
+
+
+def _record_correction(actor, quiz, question, old_options, options, count):
+    number = quiz.questions.filter(position__lte=question.position).count()
+    old, new = (
+        ", ".join(text for text, is_correct in choices if is_correct)
+        for choices in (old_options, options)
+    )
+    # Without other correct answers, only the wording changed.
+    values = {"old": old, "new": new} if old != new else {}
+    audit.record(
+        actor,
+        Action.QUESTION_CORRECTED,
+        course=quiz.item.section.course,
+        item=quiz.item.title,
+        details=f"Question {number}, {'answers' if values else 'wording'} changed, "
+        f"{count} attempt{'' if count == 1 else 's'} scored again",
+        **values,
+    )
 
 
 @transaction.atomic
@@ -348,6 +373,7 @@ def _score_again(quiz):
         answers = {answer.question_id: answer for answer in attempt.answers.all()}
         attempt.points = _score(questions, answers)
     Attempt.objects.bulk_update(attempts, ["points"], batch_size=500)
+    return len(attempts)
 
 
 # Reading attempts

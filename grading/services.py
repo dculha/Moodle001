@@ -15,6 +15,8 @@ from django.utils import timezone
 
 from assignments.models import Assignment, Submission
 from assignments.services import get_assignment
+from audit import services as audit
+from audit.models import Action
 from courses.models import Enrolment
 from courses.policy import require_change, require_manage, require_view
 from courses.rules import STUDENT
@@ -65,9 +67,26 @@ def save_grade(actor, course_id, item_id, enrolment_id, *, points, feedback, see
         )
     check_points(points, assignment.max_points)
     grade = work.grade or Grade(assignment=assignment, enrolment=work.enrolment)
+    is_new = grade.pk is None
+    old_points, old_feedback = grade.points, grade.feedback
     grade.points, grade.feedback = points, feedback
     grade.grader, grade.graded_at = actor, timezone.now()
     grade.save()
+    new = _describe(points, assignment)
+    if is_new:
+        _record(actor, Action.GRADE_GIVEN, work, new=new)
+    elif (points, feedback) != (old_points, old_feedback):
+        # The feedback itself is private, so the log does not keep it.
+        notes = ["Feedback changed"] if feedback != old_feedback else []
+        notes += ["Already released"] if grade.released_at else []
+        _record(
+            actor,
+            Action.GRADE_CHANGED,
+            work,
+            old=_describe(old_points, assignment),
+            new=new,
+            details=", ".join(notes),
+        )
     return grade
 
 
@@ -76,18 +95,57 @@ def remove_grade(actor, course_id, item_id, enrolment_id):
     """Take a grade back, which lets the student hand in work again."""
     course, _ = require_change(actor, course_id)
     assignment = get_assignment(actor, course_id, item_id)
-    grade = _find_student_work(course, assignment, enrolment_id).grade
-    if grade is None:
+    work = _find_student_work(course, assignment, enrolment_id)
+    if work.grade is None:
         raise Http404("There is no grade.")
-    grade.delete()
+    work.grade.delete()
+    _record(
+        actor,
+        Action.GRADE_REMOVED,
+        work,
+        old=_describe(work.grade.points, assignment),
+        details="Already released" if work.grade.released_at else "",
+    )
 
 
 @transaction.atomic
 def release_grades(actor, course_id, item_id):
     """Show students every grade given so far. Returns how many were released."""
-    require_change(actor, course_id)
+    course, _ = require_change(actor, course_id)
     assignment = get_assignment(actor, course_id, item_id)
-    return assignment.grades.filter(released_at=None).update(released_at=timezone.now())
+    grades = list(
+        assignment.grades.filter(released_at=None).select_related("enrolment__user")
+    )
+    assignment.grades.filter(pk__in=[grade.pk for grade in grades]).update(
+        released_at=timezone.now()
+    )
+    audit.record_all(
+        audit.build(
+            actor,
+            Action.GRADE_RELEASED,
+            subject=grade.enrolment.user,
+            course=course,
+            item=assignment.item.title,
+            new=_describe(grade.points, assignment),
+        )
+        for grade in grades
+    )
+    return len(grades)
+
+
+def _describe(points, assignment):
+    return f"{points:.2f} of {assignment.max_points}"
+
+
+def _record(actor, action, work, **values):
+    audit.record(
+        actor,
+        action,
+        subject=work.enrolment.user,
+        course=work.assignment.item.section.course,
+        item=work.assignment.item.title,
+        **values,
+    )
 
 
 def _find_student_work(course, assignment, enrolment_id):

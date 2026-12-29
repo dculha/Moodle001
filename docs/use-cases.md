@@ -14,6 +14,7 @@
 | UC-10 | Build a quiz | Teacher | Has instructions, a due date and a number of attempts; can add, edit, reorder and delete questions, and preview the quiz; students never see a hidden quiz, nor the correct answers |
 | UC-11 | Take a quiz | Student | Must be enrolled; the attempt limit and due date hold, also for simultaneous attempts; the score appears at once |
 | UC-12 | View quiz results | Student, teacher | Students see only their own attempts; teachers see everyone's; scores appear in the gradebook and the course total |
+| UC-13 | View the log | Admin, teacher | Every listed change appears with who, when, whom, before and after; refused changes do not; admins see everything, teachers their own courses, students nothing |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -62,3 +63,7 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 41. **Quiz changed while open:** if the teacher changes what a student sees while they take the quiz, nothing is saved and the student is shown the new version with their answers kept. A change to only the correct answers is not mentioned, because that would give them away.
 42. **Submitting twice:** sending the same quiz page twice, for example with a double click, uses one attempt.
 43. **Reopening a quiz:** a teacher who moves a passed due date into the future is warned once if the quiz has attempts, because students could already see the correct answers.
+44. **What is logged:** grades given, changed, released and removed; corrections to a quiz that students have taken, with the number of attempts scored again; enrolling, unenrolling and role changes; giving and removing the administrator role; suspending and reactivating accounts. The first administrator, created on the command line, is not logged.
+45. **Log entries:** saved together with the change or not at all. Saving without changing anything adds none. The site cannot edit or delete them, and they are kept forever.
+46. **Names in the log:** people, courses and assignments keep the names they had at the time. For feedback, the log says only that it changed.
+47. **Who sees the log:** admins see everything. Teachers see the log of their own courses, also when archived. Students see none.

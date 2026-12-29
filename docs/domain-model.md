@@ -18,6 +18,7 @@
 | **Option** | text, is-correct, position | A choice of a question, or for short answers an accepted answer |
 | **Attempt** | submitted time, points | One handed-in quiz of one enrolment; the points are worked out from the answers, and again when a question is corrected |
 | **Answer** | chosen option or text | At most one per question per attempt; unanswered questions have none |
+| **Log entry** | time, action, who did it, whom it concerns, course, assignment or quiz, before, after, details | Never changed or deleted; names are copied as they were |
 | **StoredFile** | original name, size, type, storage location | Used by file items and submissions |
 
 ## Relationships

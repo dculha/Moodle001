@@ -10,12 +10,13 @@ Each module is a Django app.
 
 | Module | Owns | Depends on |
 |---|---|---|
-| **Identity** | User, sign-in, password reset | None |
+| **Audit** | Log entries | None |
+| **Identity** | User, sign-in, password reset | Audit |
 | **Files** | StoredFile, upload checks, storage | None |
-| **Courses** | Category, Course, Enrolment, Section, CourseItem | Identity, Files |
+| **Courses** | Category, Course, Enrolment, Section, CourseItem | Identity, Files, Audit |
 | **Assignments** | Assignment, Submission | Courses, Files |
-| **Quizzes** | Quiz, Question, Option, Attempt, Answer | Courses |
-| **Grading** | Grade, release, course totals | Courses, Assignments, Quizzes |
+| **Quizzes** | Quiz, Question, Option, Attempt, Answer | Courses, Audit |
+| **Grading** | Grade, release, course totals | Courses, Assignments, Quizzes, Audit |
 
 Dependencies go one way only. Where a module needs an answer from one built on top of it, it defines a small hook in `hooks.py` that the other fills in at startup:
 
@@ -40,6 +41,7 @@ Django models mix data and database code, so rules are kept in separate plain fu
 | File contents are stored outside the database and the public web folder; every download passes a permission check | Submissions and hidden items must not be reachable by direct link |
 | Files keep a random name on disk, and their type is decided from the extension and contents | Uploaded names and the browser's claims cannot be trusted |
 | Server-rendered pages, no separate frontend or API | Avoids building and testing two applications |
+| The use cases write the log themselves, in the same transaction | A database trigger would not know who made the change; the log pages are in Courses, because Audit knows no courses |
 | Django's built-in admin is not installed; if added later, it is a developer tool only | It would bypass our permission checks and rules |
 
 ## Known limitations
@@ -49,6 +51,7 @@ Accepted for now:
 - **Simultaneous edits:** if two people edit the same user, course, section, item or grade at once, the last save wins, which can restore a role or visibility setting the other just changed. Unlikely with few editors; fixing it needs a check that the record has not changed since the form was opened.
 - **Password reset timing:** the page text never reveals whether an account exists, but sending the email makes the response slower when one does. Fixing it needs background email sending.
 - **Upload size:** the 20 MB limit is checked after the whole file has arrived. When deploying, also set a request size limit in the web server.
+- **Audit log:** someone with direct access to the database can change it, and it has no retention period, which a real institution would need for personal data.
 - **Virus scanning:** uploads are not scanned.
 
 ## Technology

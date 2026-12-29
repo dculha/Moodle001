@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import content_views, views
+from . import content_views, log_views, views
 from .content import DOWN, UP
 from .models import Role
 
@@ -25,6 +25,8 @@ urlpatterns = [
         {"is_archived": False},
         name="course_unarchive",
     ),
+    path("log/", log_views.full_log, name="full_log"),
+    path("courses/<int:course_id>/log/", log_views.course_log, name="course_log"),
     path("courses/<int:course_id>/enrol/", views.enrol, name="enrol"),
     path(
         "courses/<int:course_id>/participants/<int:enrolment_id>/unenrol/",

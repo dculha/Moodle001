@@ -204,6 +204,7 @@ def people():
             url("grade", course.pk, graded, sam.pk),
             url("grade", course.pk, late_work, sam.pk),
             url("grade_remove", course.pk, graded, sam.pk),
+            url("course_log", course.pk),
             url("quiz_create", course.pk, section.pk),
             url("quiz_edit", course.pk, quiz),
             url("quiz_preview", course.pk, quiz),
@@ -223,6 +224,8 @@ def people():
             url("user_list"),
             url("user_create"),
             url("user_edit", teacher.pk),
+            url("full_log"),
+            url("full_log") + "?action=unknown",
         ],
     }
 

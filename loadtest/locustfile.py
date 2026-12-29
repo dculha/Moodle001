@@ -161,6 +161,10 @@ class Teacher(Person):
         address = item.replace("/items/", "/quizzes/")
         self.open(address, "Best score", name="Quiz results, 100 students")
 
+    @task(1)
+    def view_log(self):
+        self.open(f"{self.course}log/?person=student1", "Grade released", name="Course log")
+
     @task(4)
     def grade(self):
         assignments, _ = self.open_course()
@@ -195,6 +199,10 @@ class Admin(Person):
     @task
     def list_users(self):
         self.open("/users/?q=student", "Users", name="User list")
+
+    @task
+    def view_log(self):
+        self.open("/log/?course=C1&person=student1", "Grade released", name="Whole log")
 
     @task
     def list_courses(self):

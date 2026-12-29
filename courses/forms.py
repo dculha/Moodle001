@@ -2,6 +2,7 @@ from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
+from audit.models import Action
 from files.rules import MAX_SIZE
 from identity.forms import BootstrapMixin
 
@@ -10,6 +11,13 @@ from .models import Category, ItemType, Role, Section
 MARKDOWN_HELP = (
     "Markdown: # Heading, **bold**, - list item, [link text](https://example.com)"
 )
+# These concern no course.
+ACCOUNT_ACTIONS = {
+    Action.ADMIN_GIVEN,
+    Action.ADMIN_REMOVED,
+    Action.SUSPENDED,
+    Action.REACTIVATED,
+}
 
 
 class DueDateField(forms.DateTimeField):
@@ -59,6 +67,26 @@ class EnrolStudentForm(BootstrapMixin, forms.Form):
 
 class EnrolForm(EnrolStudentForm):
     role = forms.ChoiceField(choices=Role)
+
+
+class CourseLogForm(BootstrapMixin, forms.Form):
+    person = forms.CharField(label="Name", required=False, max_length=200)
+    action = forms.ChoiceField(
+        label="Type of change",
+        required=False,
+        choices=[
+            ("", "All"),
+            *(choice for choice in Action.choices if choice[0] not in ACCOUNT_ACTIONS),
+        ],
+    )
+
+
+class LogForm(BootstrapMixin, forms.Form):
+    course = forms.CharField(label="Course code or title", required=False, max_length=200)
+    person = forms.CharField(label="Name or email", required=False, max_length=200)
+    action = forms.ChoiceField(
+        label="Type of change", required=False, choices=[("", "All"), *Action.choices]
+    )
 
 
 class SectionForm(BootstrapMixin, forms.Form):

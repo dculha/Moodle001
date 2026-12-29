@@ -14,7 +14,7 @@ Each module is a Django app.
 | **Identity** | User, sign-in, password reset | Audit |
 | **Files** | StoredFile, upload checks, storage | None |
 | **Courses** | Category, Course, Enrolment, Section, CourseItem | Identity, Files, Audit |
-| **Assignments** | Assignment, Submission | Courses, Files |
+| **Assignments** | Assignment, Submission | Courses, Files, Audit |
 | **Quizzes** | Quiz, Question, Option, Attempt, Answer | Courses, Audit |
 | **Grading** | Grade, release, course totals | Courses, Assignments, Quizzes, Audit |
 

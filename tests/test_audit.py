@@ -152,9 +152,60 @@ def test_quiz_corrections(teacher, student, course, section):
     correct("Capital of Peru?", "Lima", "Cusco")
     correct("Peru?", "Lima", "Cusco")
     assert get_entries("item_name", "old", "new", "details") == [
-        ("Capitals", "Lima", "Lima, Cusco", "Question 1, answers changed, 1 attempt scored again"),
+        ("Capitals", "“Lima”", "“Lima”, “Cusco”", "Question 1, answers changed, 1 attempt scored again"),
         ("Capitals", "", "", "Question 1, wording changed, 1 attempt scored again"),
     ]
+
+
+@pytest.mark.parametrize(
+    "type, before, after, old, new",
+    [
+        ("choice", [("A", True), ("B", False)], [("B", False), ("A", True)],
+         "option 1: “A”", "option 2: “A”"),
+        ("short", [("1, 2", True)], [("1", True), ("2", True)], "“1, 2”", "“1”, “2”"),
+    ],
+)
+def test_corrections_that_look_alike(
+    teacher, student, course, section, type, before, after, old, new
+):
+    quiz = quiz_services.add_quiz(
+        teacher, course.pk, section_id=section.pk, title="Quiz", is_visible=True,
+        instructions="", due_at=NOW + timedelta(days=1), max_attempts=1,
+    )
+    ids = course.pk, quiz.item_id
+    question = quiz_services.add_question(
+        teacher, *ids, type=type, text="?", points=1, options=before
+    )
+    form = quiz_services.get_quiz_form(student, *ids)
+    quiz_services.hand_in(
+        student, *ids, answers={}, seen_version=form.version, seen_used=0, blank_warned=True
+    )
+    quiz_services.update_question(
+        teacher, *ids, question.pk, text="?", points=1, options=after
+    )
+    [entry] = get_entries("old", "new", "details")
+    assert entry[:2] == (old, new) and "answers changed" in entry[2]
+
+
+def test_maximum_of_graded_work(as_user, teacher, course, section, work_ids):
+    def save(maximum):
+        assignment_services.update_assignment(
+            teacher, *work_ids[:2], section_id=section.pk, title="Essay", is_visible=True,
+            instructions="", due_at=NOW, max_points=maximum, accepts_late=True,
+        )
+
+    save(30)  # no grades yet
+    give(teacher, work_ids)
+    save(30)  # nothing changed
+    save(100)
+    with pytest.raises(ValidationError):
+        save(10)  # below the points given
+    assert get_entries("action", "item_name", "old", "new", "details") == [
+        ("grade-given", "Essay", "", "15.50 of 30", ""),
+        ("max-points-changed", "Essay", "30", "100", "1 grade affected"),
+    ]
+    page = as_user(teacher).get(url("course_log", course.pk) + "?action=max-points-changed")
+    assert "1 grade affected" in page.content.decode()
 
 
 def test_refused_changes_are_not_logged(admin, teacher, student, course, work_ids):
@@ -213,6 +264,33 @@ def test_names_stay_as_they_were(as_user, admin, teacher, student, course, work_
     Course.objects.update(title="Coding")
     page = as_user(admin).get(url("full_log")).content.decode()
     assert "Sam<" in page and "Samuel" not in page and "CS101 Programming" in page
+
+
+def test_a_borrowed_name_does_not_hide_who_it_was(
+    as_user, admin, teacher, course, work_ids
+):
+    teacher.name = "Admin"
+    teacher.save()
+    give(teacher, work_ids)
+    for user, name, args in ((admin, "full_log", []), (teacher, "course_log", [course.pk])):
+        page = as_user(user).get(url(name, *args)).content.decode()
+        assert "tess@example.com" in page and "sam@example.com" in page
+
+
+def test_teachers_do_not_see_addresses_from_outside_the_course(
+    as_user, admin, teacher, course
+):
+    make_user("Nora")
+    enrolment = services.enrol(admin, course.pk, email="nora@example.com", role=STUDENT)
+    services.unenrol(teacher, course.pk, enrolment.pk)
+    page = url("course_log", course.pk)
+    shown = as_user(teacher).get(page).content.decode()
+    assert "Administrator" in shown and "admin@example.com" not in shown
+    assert "nora@example.com" in shown  # also after unenrolment
+    assert "admin@example.com" in as_user(admin).get(page).content.decode()
+    type(admin).objects.filter(pk=admin.pk).update(is_admin=False)
+    shown = as_user(teacher).get(page).content.decode()
+    assert "Former administrator" in shown and "admin@example.com" not in shown
 
 
 # The pages
@@ -295,6 +373,11 @@ def test_who_may_open_the_log(as_user, client, admin, teacher, student, outsider
         client = as_user(user)
         assert tuple(client.get(page).status_code for page in (full, own, others)) == statuses
         assert client.post(own).status_code == 405
+        # A mistake in the filter must not skip the check.
+        invalid = tuple(
+            client.get(f"{page}?action=unknown").status_code for page in (full, own, others)
+        )
+        assert invalid == statuses
     assert url("course_log", course.pk) not in as_user(student).get(
         url("course_detail", course.pk)
     ).content.decode()
@@ -304,3 +387,5 @@ def test_who_may_open_the_log(as_user, client, admin, teacher, student, outsider
         services.search_course_log(student, course.pk)
     with pytest.raises(Http404):
         services.search_course_log(teacher, other.pk)
+    with pytest.raises(Http404):
+        services.identify_people(teacher, [], other)

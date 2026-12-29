@@ -41,7 +41,7 @@ def record_all(entries):
 def search(*, course_id=None, course="", person="", action="", by_email=False):
     """Entries, newest first. Names match as they were at the time. `by_email`
     also matches present email addresses."""
-    entries = Entry.objects.order_by("-pk")
+    entries = Entry.objects.select_related("actor", "subject").order_by("-pk")
     if course_id is not None:
         entries = entries.filter(course_id=course_id)
     if course:

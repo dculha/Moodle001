@@ -9,7 +9,7 @@ from django.utils import timezone
 from audit import services as audit
 from audit.models import Action
 from identity.models import User
-from identity.policy import require_admin
+from identity.policy import is_admin, require_admin
 from identity.services import list_users
 
 from .hooks import has_work
@@ -240,3 +240,28 @@ def search_log(actor, **filters):
 def search_course_log(actor, course_id, **filters):
     require_manage(actor, course_id)
     return audit.search(course_id=course_id, **filters)
+
+
+def identify_people(actor, entries, course=None):
+    """Something by which to recognise each user in the entries, by user ID. Names
+    are not enough: they are not unique, and users change their own. Only admins
+    change email addresses.
+
+    Teachers see the addresses of people in their course only. `course` is needed
+    unless the actor is an admin."""
+    users = {
+        user.pk: user for entry in entries for user in (entry.actor, entry.subject) if user
+    }
+    if is_admin(actor):
+        return {pk: user.email for pk, user in users.items()}
+    require_manage(actor, course.pk)
+    known = set(
+        course.enrolments.filter(user__in=users).values_list("user_id", flat=True)
+    )
+
+    def identify(user):
+        if user.pk in known:
+            return user.email
+        return "Administrator" if user.is_admin else "Former administrator"
+
+    return {pk: identify(user) for pk, user in users.items()}

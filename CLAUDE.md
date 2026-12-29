@@ -34,7 +34,7 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - A quiz is a `CourseItem` plus a `Quiz` row, like an assignment. Only `quizzes.services.list_questions` and `get_question` return correct answers, and both require `require_manage`. Never send students `Option.is_correct` or accepted short answers: their pages use `StudentQuestion`, and `get_attempt` adds correct answers only after the due date.
 - `Attempt.points` is stored. Anything that changes how answers are scored must call `_score_again`.
 - A `Grade` belongs to an enrolment and an assignment, not to a submission. Quiz scores are not grades; the gradebook reads them through `quizzes.services.get_course_results`. Never show a student a grade without `released_at`.
-- Changes to grades, roles, enrolments and account status must call `audit.services.record` in the same transaction, only when something changed. Never log feedback text.
+- Changes to grades, roles, enrolments and account status must call `audit.services.record` in the same transaction, only when something changed. Never log feedback text. Log pages must show who someone is by more than their name, which users can change.
 - Store uploads inside `files.services.file_transaction()` and serve them only with `files.services.download()` after a permission check. `media/` is private and must never be published by a web server.
 - Shared test fixtures are in `tests/conftest.py`. Two `pytest` processes at once need different `LMS_DB_NAME` values, or they clash over one test database; the named database need not exist.
 - `tests/test_core_flow.py` runs the core flow in a real browser. Create its data before Playwright starts, because Django refuses database access while it runs.

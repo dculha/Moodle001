@@ -7,6 +7,7 @@ class Action(models.TextChoices):
     GRADE_CHANGED = "grade-changed", "Grade changed"
     GRADE_RELEASED = "grade-released", "Grade released"
     GRADE_REMOVED = "grade-removed", "Grade removed"
+    MAX_POINTS_CHANGED = "max-points-changed", "Maximum grade changed"
     QUESTION_CORRECTED = "question-corrected", "Quiz question corrected"
     ENROLLED = "enrolled", "Enrolled"
     ENROLLED_AGAIN = "enrolled-again", "Enrolled again"

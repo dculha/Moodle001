@@ -169,11 +169,20 @@ def update_question(actor, course_id, item_id, question_id, *, text, points, opt
     return question
 
 
+def _describe_correct(type, options):
+    """Choices include their number, because students' answers follow it: the same
+    text at another place is another answer."""
+    return ", ".join(
+        f"“{text}”" if type == QuestionType.SHORT_ANSWER else f"option {number}: “{text}”"
+        for number, (text, is_correct) in enumerate(options, 1)
+        if is_correct
+    )
+
+
 def _record_correction(actor, quiz, question, old_options, options, count):
     number = quiz.questions.filter(position__lte=question.position).count()
     old, new = (
-        ", ".join(text for text, is_correct in choices if is_correct)
-        for choices in (old_options, options)
+        _describe_correct(question.type, choices) for choices in (old_options, options)
     )
     # Without other correct answers, only the wording changed.
     values = {"old": old, "new": new} if old != new else {}

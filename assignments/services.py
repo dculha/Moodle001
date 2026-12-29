@@ -7,6 +7,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from audit import services as audit
+from audit.models import Action
 from courses import content
 from courses.models import CourseItem, ItemType
 from courses.policy import require_change, require_manage, require_student, require_view
@@ -62,9 +64,19 @@ def update_assignment(
     assignment.item.save()
     assignment.instructions = instructions
     assignment.due_at = due_at
-    assignment.max_points = max_points
+    old_max_points, assignment.max_points = assignment.max_points, max_points
     assignment.accepts_late = accepts_late
     assignment.save()
+    if max_points != old_max_points and (count := len(grading.get_grades(assignment))):
+        audit.record(
+            actor,
+            Action.MAX_POINTS_CHANGED,
+            course=course,
+            item=title,
+            old=str(old_max_points),
+            new=str(max_points),
+            details=f"{count} grade{'' if count == 1 else 's'} affected",
+        )
     return assignment
 
 

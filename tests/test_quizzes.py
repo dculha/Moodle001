@@ -126,7 +126,8 @@ def test_teacher_creates_a_quiz_from_the_course_page(as_user, teacher, course, s
 @pytest.mark.parametrize(
     "field, value",
     [("title", ""), ("due_at", ""), ("max_attempts", ""), ("max_attempts", "0")]
-    + [("max_attempts", "11")],
+    + [("max_attempts", "11")]
+    + [("due_at", f"{year}-01-01T00:00") for year in ("0001", "0203", "1999", "2100", "9999")],
 )
 def test_required_quiz_details(as_user, teacher, course, section, field, value):
     page = url("quiz_create", course.pk, section.pk)

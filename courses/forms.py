@@ -1,5 +1,6 @@
 from django import forms
 from django.conf import settings
+from django.core.exceptions import ValidationError
 
 from files.rules import MAX_SIZE
 from identity.forms import BootstrapMixin
@@ -21,6 +22,13 @@ class DueDateField(forms.DateTimeField):
             help_text=f"Time zone: {settings.TIME_ZONE}",
             **kwargs,
         )
+
+    def validate(self, value):
+        """Catch mistyped years. The very first and last dates that Python knows
+        cannot be converted between time zones, which would break every page."""
+        super().validate(value)
+        if value and not 2000 <= value.year < 2100:
+            raise ValidationError("Enter a year from 2000 to 2099.")
 
 
 class CategoryForm(BootstrapMixin, forms.Form):

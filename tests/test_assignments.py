@@ -121,7 +121,9 @@ def test_teacher_creates_an_assignment_from_the_course_page(as_user, teacher, co
 
 
 @pytest.mark.parametrize(
-    "field, value", [("due_at", ""), ("max_points", "0"), ("max_points", ""), ("title", "")]
+    "field, value",
+    [("due_at", ""), ("max_points", "0"), ("max_points", ""), ("title", "")]
+    + [("due_at", f"{year}-01-01T00:00") for year in ("0001", "0203", "1999", "2100", "9999")],
 )
 def test_required_details(as_user, teacher, course, section, field, value):
     page = url("assignment_create", course.pk, section.pk)

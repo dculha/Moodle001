@@ -6,4 +6,5 @@ urlpatterns = [
     path("", login_not_required(TemplateView.as_view(template_name="home.html")), name="home"),
     path("", include("identity.urls")),
     path("", include("courses.urls")),
+    path("", include("assignments.urls")),
 ]

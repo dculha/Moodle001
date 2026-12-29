@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ submission.enrolment.user.name }} – {{ submission.assignment.item.title }} – LMS{% endblock %}
+{% block content %}
+<p><a href="{% url 'assignment_detail' submission.assignment.item.section.course_id submission.assignment.item_id %}">Back to {{ submission.assignment.item.title }}</a></p>
+<h1>{{ submission.enrolment.user.name }}</h1>
+{% if not submission.enrolment.is_active %}<p><span class="badge text-bg-secondary">Unenrolled</span></p>{% endif %}
+{% include "includes/submission.html" %}
+{% endblock %}

@@ -1,0 +1,171 @@
+"""Use cases: permission checks and transactions live here."""
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+
+from courses import content
+from courses.models import CourseItem, ItemType
+from courses.policy import require_change, require_manage, require_student, require_view
+from courses.rules import STUDENT
+from files.services import delete_file, file_transaction
+
+from .hooks import is_graded
+from .models import Assignment, Submission
+from .rules import check_can_submit, get_status
+
+# Assignments. They are identified by their course item.
+
+
+def get_assignment(actor, course_id, item_id):
+    """Return an assignment, or "not found" if it is hidden from the actor."""
+    item = content.get_item(actor, course_id, item_id)
+    return get_object_or_404(
+        Assignment.objects.select_related("item__section__course"), item=item
+    )
+
+
+@transaction.atomic
+def add_assignment(actor, course_id, *, section_id, title, is_visible, **details):
+    course, _ = require_change(actor, course_id)
+    item = CourseItem(type=ItemType.ASSIGNMENT)
+    content.place_item(
+        course, item, section_id=section_id, title=title, is_visible=is_visible
+    )
+    item.save()
+    return Assignment.objects.create(item=item, **details)
+
+
+@transaction.atomic
+def update_assignment(
+    actor,
+    course_id,
+    item_id,
+    *,
+    section_id,
+    title,
+    is_visible,
+    instructions,
+    due_at,
+    max_points,
+    accepts_late,
+):
+    # M5: refuse a maximum below points already given.
+    course, _ = require_change(actor, course_id)
+    assignment = get_assignment(actor, course_id, item_id)
+    content.place_item(
+        course, assignment.item, section_id=section_id, title=title, is_visible=is_visible
+    )
+    assignment.item.save()
+    assignment.instructions = instructions
+    assignment.due_at = due_at
+    assignment.max_points = max_points
+    assignment.accepts_late = accepts_late
+    assignment.save()
+    return assignment
+
+
+# Handing in work
+
+
+def get_own_submission(actor, course_id, item_id):
+    """The actor's own submission, or None."""
+    assignment = get_assignment(actor, course_id, item_id)
+    return (
+        assignment.submissions.filter(enrolment__user_id=actor.pk, enrolment__is_active=True)
+        .select_related("file")
+        .first()
+    )
+
+
+def check_submission_allowed(actor, course_id, item_id, *, now=None, lock=False):
+    """Return the assignment and the actor's enrolment if they may submit now."""
+    course, _ = require_student(actor, course_id, lock=lock)
+    assignment = get_assignment(actor, course_id, item_id)
+    enrolment = course.enrolments.get(user_id=actor.pk, is_active=True)
+    check_can_submit(
+        now=now or timezone.now(),
+        due_at=assignment.due_at,
+        accepts_late=assignment.accepts_late,
+        is_graded=is_graded(assignment, enrolment),
+    )
+    return assignment, enrolment
+
+
+def submit(actor, course_id, item_id, *, text, file=None, remove_file=False):
+    """Hand in work, or overwrite what was handed in before. Without a new file
+    the earlier one is kept, unless `remove_file` is set."""
+    now = timezone.now()
+    check_submission_allowed(actor, course_id, item_id, now=now)
+    with file_transaction() as store:
+        # Write the file first, so that the course is locked only briefly.
+        try:
+            new_file = store(file) if file else None
+        except ValidationError as error:
+            raise ValidationError({"file": error.messages}) from None
+        # Check again: anything may have changed before the lock was acquired.
+        assignment, enrolment = check_submission_allowed(
+            actor, course_id, item_id, now=now, lock=True
+        )
+        submission = assignment.submissions.filter(enrolment=enrolment).first() or Submission(
+            assignment=assignment, enrolment=enrolment
+        )
+        old_file = submission.file
+        if new_file or remove_file:
+            submission.file = new_file
+        submission.text = text
+        if not submission.text.strip() and submission.file is None:
+            raise ValidationError("Enter some text or choose a file.")
+        submission.submitted_at = now
+        submission.save()
+        if old_file and old_file != submission.file:
+            delete_file(old_file)
+    return submission
+
+
+# Reading work
+
+
+def list_student_work(actor, course_id, item_id):
+    """One row for each student, and for each former student who submitted."""
+    course, _ = require_manage(actor, course_id)
+    assignment = get_assignment(actor, course_id, item_id)
+    submissions = {
+        submission.enrolment_id: submission
+        for submission in assignment.submissions.select_related("file")
+    }
+    enrolments = (
+        course.enrolments.filter(role=STUDENT)
+        .filter(Q(is_active=True) | Q(pk__in=submissions))
+        .select_related("user")
+        .order_by("user__name", "pk")
+    )
+    now = timezone.now()
+    rows = []
+    for enrolment in enrolments:
+        submission = submissions.get(enrolment.pk)
+        submitted_at = submission.submitted_at if submission else None
+        rows.append(
+            {
+                "enrolment": enrolment,
+                "submission": submission,
+                "status": get_status(submitted_at, assignment.due_at, now),
+            }
+        )
+    return rows
+
+
+def get_submission(actor, course_id, item_id, submission_id):
+    """For the course's teachers, admins and the student who submitted it.
+    Everyone else gets "not found"."""
+    _, access = require_view(actor, course_id)
+    assignment = get_assignment(actor, course_id, item_id)
+    submission = get_object_or_404(
+        assignment.submissions.select_related("enrolment__user", "file"), pk=submission_id
+    )
+    if not access.can_manage and submission.enrolment.user_id != actor.pk:
+        raise Http404("Submission not found.")
+    return submission

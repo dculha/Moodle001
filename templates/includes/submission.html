@@ -1,0 +1,5 @@
+<p>Submitted {{ submission.submitted_at|date:"j F Y, H:i" }}{% if submission.is_late %} <span class="badge text-bg-warning">Late</span>{% endif %}</p>
+{% if submission.text %}<div class="border rounded p-3 mb-3 text-break">{{ submission.text|linebreaks }}</div>{% endif %}
+{% if submission.file %}
+<p><a href="{% url 'submission_download' submission.assignment.item.section.course_id submission.assignment.item_id submission.pk %}">Download {{ submission.file.original_name }}</a> {{ submission.file.size|filesizeformat }}</p>
+{% endif %}

@@ -9,6 +9,7 @@ from identity.models import User
 from identity.policy import require_admin
 from identity.services import list_users
 
+from .hooks import has_work
 from .models import Category, Course, Enrolment, Role
 from .policy import require_change, require_manage
 
@@ -167,6 +168,7 @@ def enrol(actor, course_id, *, email, role):
         raise ValidationError(
             f"{user.name} was a teacher in this course. Ask an administrator to enrol them."
         )
+    _check_role_change(enrolment, role)
     enrolment.role, enrolment.is_active = role, True
     enrolment.save(update_fields=["role", "is_active"])
     return enrolment
@@ -186,13 +188,21 @@ def unenrol(actor, course_id, enrolment_id):
 
 @transaction.atomic
 def change_role(actor, course_id, enrolment_id, *, role):
-    # M4: refuse this once the student has submissions or grades.
     require_admin(actor)
     course, _ = require_change(actor, course_id)
     enrolment = _get_active_enrolment(course, enrolment_id)
+    _check_role_change(enrolment, role)
     enrolment.role = Role(role)
     enrolment.save(update_fields=["role"])
     return enrolment
+
+
+def _check_role_change(enrolment, role):
+    if role != enrolment.role and has_work(enrolment):
+        raise ValidationError(
+            f"{enrolment.user.name} has submitted work in this course, so their role "
+            "cannot be changed."
+        )
 
 
 def _get_active_enrolment(course, enrolment_id):

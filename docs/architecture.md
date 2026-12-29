@@ -16,7 +16,10 @@ Each module is a Django app.
 | **Assignments** | Assignment, Submission | Courses, Files |
 | **Grading** | Grade, release, course totals | Courses, Assignments |
 
-Dependencies go one way only. Assignments must refuse submissions once work is graded, so it defines a small "is this locked?" check that Grading implements.
+Dependencies go one way only. Where a module needs an answer from one built on top of it, it defines a small hook in `hooks.py` that the other fills in at startup:
+
+- Courses asks "does this enrolment have work?" before changing a role, and which pages handle assignment items. Assignments answers.
+- Assignments asks "is this graded?" before accepting work. Grading will answer in M5.
 
 ## Layers within a module
 

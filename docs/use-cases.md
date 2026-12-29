@@ -26,7 +26,7 @@
 10. **Editing a course:** teachers change the description and visibility; only admins change the code, title and category, or archive it.
 11. **Archived courses:** read-only for everyone until an admin unarchives them. Students can still open them if they are visible.
 12. **Finding users to enrol:** teachers enter a student's exact email address, so they cannot browse all users; admins search by name or email.
-13. **Changing roles:** only an admin can change a role in a course, including enrolling a former teacher as a student. From M4, not once the student has submissions or grades.
+13. **Changing roles:** only an admin can change a role in a course, including enrolling a former teacher as a student. Not possible once the student has submitted work.
 14. **Courses without a teacher:** allowed, because admins create courses before assigning anyone.
 15. **Categories:** names are unique, and a category that contains courses cannot be deleted.
 16. **Uploads:** up to 20 MB each: PDF, Word, PowerPoint, Excel, OpenDocument, TXT, CSV, PNG, JPG and ZIP. The contents must match the extension. HTML and SVG are refused because they can carry scripts.
@@ -35,3 +35,8 @@
 19. **Videos:** only YouTube and Vimeo are embedded. Videos elsewhere are added as links.
 20. **Deleting content:** deleting an item is permanent, removes its file and asks for confirmation. Only an empty section can be deleted.
 21. **New sections and items:** start visible, because the course itself starts hidden.
+22. **What a student submits:** text, one file or both. When replacing work, the earlier file is kept unless the student chooses a new one or removes it.
+23. **Due dates:** every assignment has one. All dates are shown and entered in one time zone, Europe/Istanbul by default.
+24. **Late work:** judged by the current due date, so an extension clears late marks. Replacing on-time work after the due date makes it late, and the student is warned first.
+25. **Deleting an assignment:** not possible once a student has submitted work. It can be hidden instead.
+26. **Unenrolled students:** teachers still see their work, labelled "Unenrolled".

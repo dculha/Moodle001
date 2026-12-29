@@ -11,7 +11,7 @@
 | **Section** | title, position, visibility | Belongs to one course |
 | **CourseItem** | title, position, visibility, type | Belongs to one section; type is page, file, link, video or assignment |
 | **Assignment** | instructions, due date, maximum grade, late setting | The details of an assignment-type CourseItem |
-| **Submission** | text, submitted time, late flag | At most one per enrolment per assignment |
+| **Submission** | text, file, submitted time | At most one per enrolment per assignment; late is worked out from the current due date, not stored |
 | **Grade** | points, feedback, grader, graded time, released time | At most one per enrolment per assignment; does not require a submission |
 | **StoredFile** | original name, size, type, storage location | Used by file items and submissions |
 
@@ -33,6 +33,7 @@
 5. Once a grade exists, the student cannot submit or replace work for that assignment.
 6. Course totals are calculated from released grades, not stored.
 7. A file item has exactly one stored file; other items have none.
+8. A submission has text, a file or both.
 
 ## Decisions
 

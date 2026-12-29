@@ -12,6 +12,7 @@ from files.services import download
 
 from . import content
 from .forms import ITEM_FORMS, SectionForm
+from .hooks import external_item_pages
 from .models import ItemType
 from .policy import require_manage, require_view
 from .rendering import render_markdown
@@ -81,6 +82,8 @@ def section_delete(request, course_id, section_id):
 @require_http_methods(["GET", "POST"])
 def item_create(request, course_id, section_id, type):
     section = content.get_section(request.user, course_id, section_id)
+    if type in external_item_pages:
+        return redirect(external_item_pages[type].create, course_id, section_id)
     if type not in ITEM_FORMS:
         raise Http404("Unknown type of item.")
     form = ITEM_FORMS[type](
@@ -104,6 +107,8 @@ def item_create(request, course_id, section_id, type):
 @require_GET
 def item_detail(request, course_id, item_id):
     item = content.get_item(request.user, course_id, item_id)
+    if item.type in external_item_pages:
+        return redirect(external_item_pages[item.type].detail, course_id, item_id)
     course, access = require_view(request.user, course_id)
     context = {"course": course, "access": access, "item": item}
     if item.type == ItemType.PAGE:
@@ -126,6 +131,8 @@ def item_download(request, course_id, item_id):
 def item_edit(request, course_id, item_id):
     course, _ = require_manage(request.user, course_id)
     item = content.get_item(request.user, course_id, item_id)
+    if item.type in external_item_pages:
+        return redirect(external_item_pages[item.type].edit, course_id, item_id)
     initial = {
         "title": item.title,
         "is_visible": item.is_visible,

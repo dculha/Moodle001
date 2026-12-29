@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ assignment.item.title }} – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+{% with item=assignment.item %}
+<p><a href="{% url 'course_detail' course.pk %}#item-{{ item.pk }}">Back to {{ course.title }}</a></p>
+<h1>{{ item.title }}</h1>
+{% if not item.is_visible or not item.section.is_visible %}<p><span class="badge text-bg-warning">Hidden from students</span></p>{% endif %}
+<ul class="list-unstyled">
+  <li><strong>Due:</strong> {{ assignment.due_at|date:"j F Y, H:i" }}</li>
+  <li><strong>Maximum grade:</strong> {{ assignment.max_points }}</li>
+  <li><strong>Late work:</strong> {% if assignment.accepts_late %}accepted and marked as late{% else %}not accepted{% endif %}</li>
+</ul>
+{{ instructions }}
+{% if access.can_change %}
+<p><a class="btn btn-outline-primary" href="{% url 'assignment_edit' course.pk item.pk %}">Edit assignment</a></p>
+{% endif %}
+{% if is_student %}
+<h2>Your work</h2>
+{% if submission %}{% include "includes/submission.html" %}{% else %}<p>You have not submitted anything yet.</p>{% endif %}
+{% if closed_reason %}
+<p>{{ closed_reason }}</p>
+{% else %}
+<p><a class="btn btn-primary" href="{% url 'submit' course.pk item.pk %}">{% if submission %}Replace your work{% else %}Submit your work{% endif %}</a></p>
+{% endif %}
+{% endif %}
+{% if access.can_manage %}
+<h2>Student work</h2>
+{% if rows %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th scope="col">Student</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Work</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.enrolment.user.name }}{% if not row.enrolment.is_active %} <span class="badge text-bg-secondary">Unenrolled</span>{% endif %}</td>
+        <td>{{ row.status }}</td>
+        <td>{% if row.submission %}{{ row.submission.submitted_at|date:"j F Y, H:i" }}{% endif %}</td>
+        <td>
+          {% if row.submission %}
+          <a href="{% url 'submission_detail' course.pk item.pk row.submission.pk %}">Open<span class="visually-hidden"> the work of {{ row.enrolment.user.name }}</span></a>
+          {% if row.submission.file %}<span class="text-body-secondary">with a file</span>{% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>No students are enrolled yet.</p>
+{% endif %}
+{% endif %}
+{% endwith %}
+{% endblock %}

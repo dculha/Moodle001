@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Submit – {{ assignment.item.title }} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-8">
+  <h1>{% if submission %}Replace your work{% else %}Submit your work{% endif %}</h1>
+  <p><a href="{% url 'assignment_detail' assignment.item.section.course_id assignment.item_id %}">Back to {{ assignment.item.title }}</a></p>
+  <p><strong>Due:</strong> {{ assignment.due_at|date:"j F Y, H:i" }}</p>
+  {% if would_be_late %}
+  <div class="alert alert-warning">
+    The due date has passed, so your work will be marked as late.
+    {% if submission and not submission.is_late %}What you submitted before was on time. If you replace it, it counts as late.{% endif %}
+  </div>
+  {% endif %}
+  <p>Enter text, choose a file, or both.{% if submission %} This overwrites your earlier work.{% endif %}</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button class="btn btn-primary">Submit</button>
+  </form>
+</div>
+{% endblock %}

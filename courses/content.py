@@ -2,7 +2,7 @@
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max, Prefetch
+from django.db.models import Max, Prefetch, ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
@@ -86,14 +86,8 @@ def delete_section(actor, course_id, section_id):
 def add_item(actor, course_id, section_id, *, type, title, is_visible, content):
     with file_transaction() as store:
         course, _ = require_change(actor, course_id)
-        section = get_object_or_404(course.sections, pk=section_id)
-        item = CourseItem(
-            section=section,
-            type=ItemType(type),
-            title=title,
-            is_visible=is_visible,
-            position=_next_position(section.items),
-        )
+        item = CourseItem(type=ItemType(type))
+        place_item(course, item, section_id=section_id, title=title, is_visible=is_visible)
         _set_content(item, content, store)
         item.save()
     return item
@@ -104,10 +98,7 @@ def update_item(actor, course_id, item_id, *, section_id, title, is_visible, con
     with file_transaction() as store:
         course, _ = require_change(actor, course_id)
         item = _find_item(course, item_id)
-        if section_id != item.section_id:
-            item.section = get_object_or_404(course.sections, pk=section_id)
-            item.position = _next_position(item.section.items)
-        item.title, item.is_visible = title, is_visible
+        place_item(course, item, section_id=section_id, title=title, is_visible=is_visible)
         old_file = item.file
         if item.type != ItemType.FILE or content is not None:
             _set_content(item, content, store)
@@ -127,13 +118,27 @@ def move_item(actor, course_id, item_id, direction):
 
 @transaction.atomic
 def delete_item(actor, course_id, item_id):
-    # M4: refuse this for an assignment that has submissions or grades.
     course, _ = require_change(actor, course_id)
     item = _find_item(course, item_id)
-    item.delete()
+    try:
+        item.delete()
+    except ProtectedError:
+        raise ValidationError(
+            "Students have submitted work for this item, so it cannot be deleted. "
+            "You can hide it instead."
+        ) from None
     if item.file:
         delete_file(item.file)
     return item
+
+
+def place_item(course, item, *, section_id, title, is_visible):
+    """Set what every type of item has, without saving. The caller must hold the
+    lock from require_change. An item new to a section goes last."""
+    if section_id != item.section_id:
+        item.section = get_object_or_404(course.sections, pk=section_id)
+        item.position = _next_position(item.section.items)
+    item.title, item.is_visible = title, is_visible
 
 
 def _find_item(course, item_id):
@@ -151,8 +156,10 @@ def _set_content(item, content, store):
         elif item.type == ItemType.VIDEO:
             get_video_embed_url(content)
             item.url = content
-        else:
+        elif item.type == ItemType.FILE:
             item.file = store(content)
+        else:
+            raise ValueError(f"Items of type {item.type} are saved by another module.")
     except ValidationError as error:
         raise ValidationError({"content": error.messages}) from None
 

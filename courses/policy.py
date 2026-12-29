@@ -10,7 +10,7 @@ from django.http import Http404
 from identity.policy import is_admin
 
 from .models import Course, Enrolment
-from .rules import CourseAccess, check_not_archived
+from .rules import STUDENT, CourseAccess, check_not_archived
 
 
 def get_access(actor, course):
@@ -50,5 +50,16 @@ def require_change(actor, course_id):
     """Like require_manage, but also refuse archived courses and lock the course
     until the transaction ends, so changes to one course happen one at a time."""
     course, access = require_manage(actor, course_id, Course.objects.select_for_update())
+    check_not_archived(course.is_archived)
+    return course, access
+
+
+def require_student(actor, course_id, *, lock=False):
+    """For handing in work: the actor must be a student of a course they can see
+    that is not archived. `lock` works as in require_change."""
+    courses = Course.objects.select_for_update() if lock else None
+    course, access = require_view(actor, course_id, courses)
+    if access.role != STUDENT:
+        raise PermissionDenied("Only a student of this course can do this.")
     check_not_archived(course.is_archived)
     return course, access

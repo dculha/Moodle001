@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "identity",
     "files",
     "courses",
+    "assignments",
 ]
 
 MIDDLEWARE = [
@@ -112,7 +113,8 @@ DEFAULT_FROM_EMAIL = os.environ.get("LMS_EMAIL_FROM", "lms@localhost")
 MESSAGE_TAGS = {message_levels.ERROR: "danger"}
 
 LANGUAGE_CODE = "en-us"
-TIME_ZONE = "UTC"
+# Dates are stored in UTC, but shown and entered in this time zone.
+TIME_ZONE = os.environ.get("LMS_TIME_ZONE", "Europe/Istanbul")
 USE_I18N = True
 USE_TZ = True
 

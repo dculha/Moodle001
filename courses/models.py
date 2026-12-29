@@ -27,6 +27,9 @@ class Course(models.Model):
     archived_at = models.DateTimeField(
         null=True, blank=True, help_text="Unknown for courses archived before this was kept."
     )
+    join_code = models.CharField(
+        max_length=10, null=True, blank=True, unique=True, help_text="Empty when turned off."
+    )
 
     class Meta:
         constraints = [
@@ -51,6 +54,11 @@ class Enrolment(models.Model):
     course = models.ForeignKey(Course, on_delete=models.PROTECT, related_name="enrolments")
     role = models.CharField(max_length=10, choices=Role)
     is_active = models.BooleanField(default=True)
+    joined_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="The first time. Unknown for enrolments from before this was kept.",
+    )
 
     class Meta:
         constraints = [

@@ -12,12 +12,14 @@ from .forms import (
     CategoryForm,
     EnrolForm,
     EnrolStudentForm,
+    JoinForm,
     NewCourseForm,
     TeacherCourseForm,
 )
 from .hooks import course_links, course_panels, dashboard_panels
 from .models import Category, ItemType, Role
 from .policy import require_manage, require_view
+from .rules import format_join_code
 
 COURSES_PER_PAGE = 25
 MAX_SEARCH_RESULTS = 20
@@ -31,6 +33,45 @@ def dashboard(request):
         for panel in dashboard_panels
     ]
     return render(request, "dashboard.html", {"enrolments": enrolments, "panels": panels})
+
+
+# Joining with a code
+
+
+@require_http_methods(["GET", "POST"])
+def join(request):
+    form = JoinForm(request.POST or None)
+    if form.is_valid():
+        try:
+            course = services.join_course(request.user, form.cleaned_data["code"])
+        except ValidationError as error:
+            form.add_error("code", error)
+        else:
+            messages.success(request, f"You joined {course.title}.")
+            return redirect("course_detail", course.pk)
+    return render(request, "courses/join.html", {"form": form})
+
+
+@require_http_methods(["GET", "POST"])
+def join_code(request, course_id):
+    course, access = require_manage(request.user, course_id)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "off":
+                services.turn_off_join_code(request.user, course_id)
+                messages.success(request, "The join code was turned off.")
+            elif action in ("on", "replace"):
+                services.turn_on_join_code(
+                    request.user, course_id, replace=action == "replace"
+                )
+                messages.success(request, "The join code is on.")
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        return redirect("join_code", course_id)
+    code = format_join_code(course.join_code) if course.join_code else None
+    context = {"course": course, "access": access, "code": code}
+    return render(request, "courses/join_code.html", context)
 
 
 # Categories

@@ -4,7 +4,7 @@
 <p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>
 <h1>Grades</h1>
 {% if rows and columns %}
-<p>The total counts released grades and quiz scores, and leaves out what is hidden from students. After its due date, a quiz that was not taken counts as 0. Students see the same total.</p>
+<p>The total counts released grades and quiz scores, and leaves out what is hidden from students. After its due date, a quiz that was not taken counts as 0, except for students who joined later. Students see the same total.</p>
 <div class="table-responsive position-relative" tabindex="0" role="region" aria-label="Grades of all students">
   <table class="table table-bordered align-middle">
     <thead>

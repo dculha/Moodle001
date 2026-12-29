@@ -2,7 +2,10 @@
 {% block title %}Dashboard – LMS{% endblock %}
 {% block content %}
 <h1>Welcome, {{ user.name }}</h1>
-<h2>Your courses</h2>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <h2 class="mb-0">Your courses</h2>
+  <a class="btn btn-outline-primary" href="{% url 'join' %}">Join a course</a>
+</div>
 {% if enrolments %}
 <ul class="list-group">
   {% for enrolment in enrolments %}

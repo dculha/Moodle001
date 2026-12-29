@@ -87,3 +87,22 @@ def get_video_embed_url(url):
     raise ValidationError(
         "Enter the address of a YouTube or Vimeo video. Add videos from other sites as a link."
     )
+
+
+# Without O, 0, I, 1 and L, which look alike.
+JOIN_CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+JOIN_CODE_LENGTH = 10
+
+
+def normalise_join_code(text):
+    """Return a typed code as it is stored, or None if it cannot be one."""
+    code = "".join(text.split()).replace("-", "").upper()
+    if len(code) != JOIN_CODE_LENGTH or not set(code) <= set(JOIN_CODE_LETTERS):
+        return None
+    return code
+
+
+def format_join_code(code):
+    """In two halves, which are easier to read and type."""
+    half = JOIN_CODE_LENGTH // 2
+    return f"{code[:half]}-{code[half:]}"

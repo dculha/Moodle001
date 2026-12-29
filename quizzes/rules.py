@@ -57,15 +57,20 @@ def is_accepted(given, accepted):
     return normalise(given) in {normalise(text) for text in accepted}
 
 
-def get_result(best, *, max_points, due_at, now, is_archived=False, archived_at=None):
+def get_result(
+    best, *, max_points, due_at, now, is_archived=False, archived_at=None, joined_at=None
+):
     """The points that a quiz adds to the gradebook, or None if it does not count.
     `best` is the best attempt, or None without any. A quiz that was not taken
-    counts as 0 after the due date, unless archiving the course closed it earlier."""
+    counts as 0 after the due date, unless archiving the course closed it earlier or the student
+    joined later."""
     if max_points == 0:
         return None
     if best is not None:
         return best
     if is_archived and (archived_at is None or archived_at < due_at):
+        return None
+    if joined_at is not None and joined_at > due_at:
         return None
     return 0 if now > due_at else None
 

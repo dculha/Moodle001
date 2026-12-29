@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Join code – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-8">
+  <h1>Join code</h1>
+  <p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>
+  {% if course.is_archived %}<p>This course is archived, so nobody can join it and the code cannot be changed.</p>
+  {% elif code and not course.is_visible %}<div class="alert alert-warning">Nobody can join yet, because the course is hidden from students.</div>{% endif %}
+  {% if code %}
+  <p class="fs-2 font-monospace">{{ code }}</p>
+  <p>Anyone with an account can join as a student with this code: “Join a course” on their dashboard. Give it only to people who belong in this course.</p>
+  {% else %}
+  <p>The join code is off. Turn it on to let students enrol themselves.</p>
+  {% endif %}
+  {% if access.can_change %}
+  <form method="post" class="d-flex flex-wrap gap-2">
+    {% csrf_token %}
+    {% if code %}
+    <button class="btn btn-outline-primary" name="action" value="replace">Replace the code</button>
+    <button class="btn btn-outline-danger" name="action" value="off">Turn off</button>
+    {% else %}
+    <button class="btn btn-primary" name="action" value="on">Turn on</button>
+    {% endif %}
+  </form>
+  {% if code %}<p class="form-text">Both stop the present code at once. Students who already joined stay enrolled.</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

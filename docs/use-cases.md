@@ -16,6 +16,7 @@
 | UC-12 | View quiz results | Student, teacher | Students see only their own attempts; teachers see everyone's; scores appear in the gradebook and the course total |
 | UC-13 | View the log | Admin, teacher | Every listed change appears with who, when, whom, before and after; refused changes do not; admins see everything, teachers their own courses, students nothing |
 | UC-14 | Announce news | Teacher, student | Teachers and admins post, edit and delete; everyone who can open the course reads them there and, while recent, on the dashboard; nobody else learns of them |
+| UC-15 | Join a course | Any user, teacher | Teachers and admins turn a code on, replace it and turn it off; whoever enters it becomes a student at once; codes that do not work reveal nothing |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -60,7 +61,7 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 37. **Handing in a quiz:** all questions are on one page and nothing is saved before that. The student is warned once about unanswered questions, which score 0.
 38. **Quiz feedback:** students see their score at once. Which answers were right, and the correct ones, show only after the due date.
 39. **Changing a quiz with attempts:** questions cannot be added, removed or given other points. Wording, order and correct answers can be changed, and every attempt is then scored again. A choice question keeps its number of options. The quiz can be hidden but not deleted.
-40. **Quizzes in the total:** scores of visible quizzes count without being released. After the due date, a quiz that was not taken counts as 0, unless the course was archived while the quiz was still open.
+40. **Quizzes in the total:** scores of visible quizzes count without being released. After the due date, a quiz that was not taken counts as 0, unless the course was archived while the quiz was still open or the student first joined after the due date. For enrolments from before M11 the time of joining is unknown, so it counts as 0.
 41. **Quiz changed while open:** if the teacher changes what a student sees while they take the quiz, nothing is saved and the student is shown the new version with their answers kept. A change to only the correct answers is not mentioned, because that would give them away.
 42. **Submitting twice:** sending the same quiz page twice, for example with a double click, uses one attempt.
 43. **Reopening a quiz:** a teacher who moves a passed due date into the future is warned once if the quiz has attempts, because students could already see the correct answers.
@@ -71,3 +72,6 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 48. **Announcements:** visible at once to everyone who can open the course, with the author's name and the time. They stay if the author leaves. Students cannot post or reply.
 49. **Changing announcements:** any teacher of the course or admin can edit and delete them, after a confirmation. An edited one shows when it was edited, and keeps its author and place. Not possible in archived courses.
 50. **Where announcements appear:** the latest 3 on the course page, and the latest 5 of the past 14 days on the dashboard, for the user's courses that are not archived. No emails are sent.
+51. **Join codes:** each course can have one, off by default. It is random, 10 characters long and without look-alikes such as O and 0. Capitals, spaces and dashes do not matter. Replacing it or turning it off stops the old one at once, and students who joined stay.
+52. **Joining:** takes effect at once and always as a student. It works only while the course is visible and not archived. Every code that does not work gives the same message. It is logged as an enrolment.
+53. **After unenrolment:** a code no longer works for that user. A teacher or admin has to enrol them again, because removing a student would otherwise have no effect.

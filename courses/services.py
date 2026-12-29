@@ -1,5 +1,7 @@
 """Use cases: permission checks and transactions live here."""
 
+import secrets
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, ProtectedError, Q
@@ -15,6 +17,7 @@ from identity.services import list_users
 from .hooks import has_work
 from .models import Category, Course, Enrolment, Role
 from .policy import require_change, require_manage
+from .rules import JOIN_CODE_LENGTH, JOIN_CODE_LETTERS, normalise_join_code
 
 # Categories
 
@@ -166,7 +169,9 @@ def enrol(actor, course_id, *, email, role):
         raise ValidationError("No active user has this email address.")
     enrolment = Enrolment.objects.filter(user=user, course=course).first()
     if enrolment is None:
-        enrolment = Enrolment.objects.create(user=user, course=course, role=role)
+        enrolment = Enrolment.objects.create(
+            user=user, course=course, role=role, joined_at=timezone.now()
+        )
         _record(actor, Action.ENROLLED, enrolment, new=Role(role).label)
         return enrolment
     if enrolment.is_active:
@@ -226,6 +231,63 @@ def _get_active_enrolment(course, enrolment_id):
     return get_object_or_404(
         course.enrolments.select_related("user"), pk=enrolment_id, is_active=True
     )
+
+
+# Joining with a code
+
+
+@transaction.atomic
+def turn_on_join_code(actor, course_id, *, replace=False):
+    """Give the course a code. A present one is kept unless `replace` is set."""
+    course, _ = require_change(actor, course_id)
+    if replace or not course.join_code:
+        course.join_code = "".join(
+            secrets.choice(JOIN_CODE_LETTERS) for _ in range(JOIN_CODE_LENGTH)
+        )
+        course.save(update_fields=["join_code"])
+    return course
+
+
+@transaction.atomic
+def turn_off_join_code(actor, course_id):
+    course, _ = require_change(actor, course_id)
+    course.join_code = None
+    course.save(update_fields=["join_code"])
+    return course
+
+
+@transaction.atomic
+def join_course(actor, code):
+    """Enrol the actor as a student. Every code that does not work gives the same
+    message, so that it reveals nothing about the course."""
+    code = normalise_join_code(code)
+    # Locked like every change to a course. After waiting for the lock, the
+    # database checks these conditions again.
+    course = code and (
+        Course.objects.select_for_update()
+        .filter(join_code=code, is_visible=True, is_archived=False)
+        .first()
+    )
+    if not course:
+        raise ValidationError("This code does not work. Check it, or ask your teacher.")
+    enrolment = course.enrolments.filter(user=actor).first()
+    if enrolment and enrolment.is_active:
+        raise ValidationError("You are already in this course.")
+    if enrolment:
+        raise ValidationError(
+            "You were unenrolled from this course. Ask your teacher to enrol you again."
+        )
+    enrolment = Enrolment.objects.create(
+        user=actor, course=course, role=Role.STUDENT, joined_at=timezone.now()
+    )
+    _record(
+        actor,
+        Action.ENROLLED,
+        enrolment,
+        new=Role.STUDENT.label,
+        details="Joined with a code",
+    )
+    return course
 
 
 # The log

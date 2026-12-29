@@ -5,7 +5,7 @@
 <h1>Your grades</h1>
 {% if cells %}
 <p><strong>Course total:</strong> {% include "grading/total.html" %}</p>
-<p>The total counts graded assignments and quizzes. After its due date, a quiz that you did not take counts as 0.</p>
+<p>The total counts graded assignments and quizzes. After its due date, a quiz that you did not take counts as 0, unless you joined the course later.</p>
 <div class="table-responsive position-relative">
   <table class="table">
     <thead><tr><th scope="col">Assignment or quiz</th><th scope="col">Points</th><th scope="col">Feedback</th></tr></thead>
@@ -13,7 +13,7 @@
       {% for cell in cells %}
       <tr>
         <th scope="row"><a href="{% if cell.column.is_quiz %}{% url 'quiz_detail' course.pk cell.column.item.pk %}{% else %}{% url 'assignment_detail' course.pk cell.column.item.pk %}{% endif %}">{{ cell.column.item.title }}</a></th>
-        <td>{% if cell.points is not None %}{{ cell.points|floatformat:-2 }} of {{ cell.column.work.max_points }}{% elif cell.column.is_quiz %}No score yet{% else %}No grade yet{% endif %}</td>
+        <td>{% if cell.points is not None %}{{ cell.points|floatformat:-2 }} of {{ cell.column.work.max_points }}{% elif cell.column.is_quiz %}No score{% else %}No grade yet{% endif %}</td>
         <td class="text-break">{{ cell.grade.feedback|linebreaksbr }}</td>
       </tr>
       {% endfor %}

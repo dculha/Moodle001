@@ -186,6 +186,22 @@ def test_result_rule_in_an_archived_course(best, archived_at, expected):
     assert result == expected
 
 
+@pytest.mark.parametrize(
+    "best, joined_at, expected",
+    [
+        (None, NOW + HOUR, None),
+        (None, NOW, 0),  # exactly on the due date
+        (None, None, 0),  # enrolled before the time was kept
+        (4, NOW + HOUR, 4),  # the due date was moved
+    ],
+)
+def test_result_rule_for_late_joiners(best, joined_at, expected):
+    result = get_result(
+        best, max_points=6, due_at=NOW, now=NOW + 2 * HOUR, joined_at=joined_at
+    )
+    assert result == expected
+
+
 # UC-11: taking a quiz
 
 
@@ -526,7 +542,7 @@ def test_quizzes_in_the_gradebook_and_total(
             assert expected in page, user.name
 
     check_total("15.50 of 20 ")  # the quiz is still open
-    assert "No score yet" in page_of(as_user(student), "course_grades", course.pk)
+    assert "No score" in page_of(as_user(student), "course_grades", course.pk)
     pass_due_date()
     check_total("15.50 of 26 ")  # not taken counts as 0
     Quiz.objects.update(due_at=NOW + HOUR)
@@ -555,6 +571,24 @@ def test_archiving_does_not_turn_open_quizzes_into_zeros(
         assert "No grades yet" in page_of(as_user(user), "course_grades", course.pk)
     as_user(admin).post(url("course_unarchive", course.pk))
     assert "0 of 6 " in page_of(as_user(student), "course_grades", course.pk)
+
+
+def test_past_quizzes_do_not_count_for_late_joiners(as_user, admin, teacher, course, ids):
+    nora = make_user("Nora")
+    pass_due_date()
+    enrolment = course_services.enrol(
+        teacher, course.pk, email="nora@example.com", role=STUDENT
+    )
+    assert "No grades yet" in page_of(as_user(nora), "course_grades", course.pk)
+    assert "No grades yet" in page_of(as_user(teacher), "course_grades", course.pk)
+    # Enrolling again keeps the first time, so leaving does not remove zeros.
+    first = NOW - 2 * HOUR
+    Enrolment.objects.filter(pk=enrolment.pk).update(joined_at=first)
+    course_services.unenrol(teacher, course.pk, enrolment.pk)
+    course_services.enrol(teacher, course.pk, email="nora@example.com", role=STUDENT)
+    enrolment.refresh_from_db()
+    assert enrolment.joined_at == first
+    assert "0 of 6 " in page_of(as_user(nora), "course_grades", course.pk)
 
 
 def test_quiz_without_questions_does_not_count(as_user, teacher, student, course, ids):

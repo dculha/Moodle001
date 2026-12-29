@@ -54,6 +54,7 @@ Accepted for now:
 - **Password reset timing:** the page text never reveals whether an account exists, but sending the email makes the response slower when one does. Fixing it needs background email sending.
 - **Upload size:** the 20 MB limit is checked after the whole file has arrived. When deploying, also set a request size limit in the web server.
 - **Audit log:** someone with direct access to the database can change it, and it has no retention period, which a real institution would need for personal data.
+- **Join codes:** repeated guesses are not limited. With about 10¹⁵ possible codes, guessing one is not realistic.
 - **Virus scanning:** uploads are not scanned.
 
 ## Technology

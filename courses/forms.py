@@ -65,6 +65,14 @@ class EnrolStudentForm(BootstrapMixin, forms.Form):
     )
 
 
+class JoinForm(BootstrapMixin, forms.Form):
+    code = forms.CharField(
+        max_length=50,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "characters"}),
+        help_text="Your teacher gives you this code. It looks like ABCDE-FGH23.",
+    )
+
+
 class EnrolForm(EnrolStudentForm):
     role = forms.ChoiceField(choices=Role)
 

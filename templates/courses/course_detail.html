@@ -12,6 +12,7 @@
 <div class="d-flex flex-wrap gap-2 mb-4">
   {% if access.can_change %}<a class="btn btn-outline-primary" href="{% url 'course_edit' course.pk %}">Edit course</a>{% endif %}
   <a class="btn btn-outline-primary" href="{% url 'course_log' course.pk %}">Log</a>
+  <a class="btn btn-outline-primary" href="{% url 'join_code' course.pk %}">Join code</a>
   {% if access.is_admin %}
   <form method="post" action="{% if course.is_archived %}{% url 'course_unarchive' course.pk %}{% else %}{% url 'course_archive' course.pk %}{% endif %}">
     {% csrf_token %}<button class="btn btn-outline-secondary">{% if course.is_archived %}Unarchive{% else %}Archive{% endif %} course</button>

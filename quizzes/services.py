@@ -488,6 +488,7 @@ def get_course_results(quizzes, enrolments):
                 now=now,
                 is_archived=course.is_archived,
                 archived_at=course.archived_at,
+                joined_at=enrolment.joined_at,
             )
             if points is not None:
                 results[key] = points

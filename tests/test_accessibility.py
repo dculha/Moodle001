@@ -21,6 +21,7 @@ from playwright.sync_api import sync_playwright
 from announcements import services as announcement_services
 from assignments import services as assignment_services
 from courses import content
+from courses import services as course_services
 from courses.models import Category, Course, Enrolment
 from courses.rules import STUDENT, TEACHER
 from grading import services as grading_services
@@ -169,12 +170,15 @@ def people():
     ]
     Quiz.objects.filter(item=closed_quiz).update(due_at=timezone.now() - timedelta(days=1))
 
+    course_services.turn_on_join_code(teacher, course.pk)
+
     uid = urlsafe_base64_encode(force_bytes(late.pk))
     work = sam.submissions.first()
     everyone = [
         url("dashboard"),
         url("profile"),
         url("password_change"),
+        url("join"),
         url("course_detail", course.pk),
         url("course_grades", course.pk),
         url("item_detail", course.pk, items["page"]),
@@ -221,6 +225,7 @@ def people():
             url("grade", course.pk, late_work, sam.pk),
             url("grade_remove", course.pk, graded, sam.pk),
             url("course_log", course.pk),
+            url("join_code", course.pk),
             url("announcement_create", course.pk),
             url("announcement_edit", course.pk, announcement),
             url("announcement_delete", course.pk, announcement),

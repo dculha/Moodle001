@@ -2,5 +2,20 @@
 {% block title %}Dashboard – LMS{% endblock %}
 {% block content %}
 <h1>Welcome, {{ user.name }}</h1>
-<p>Your courses will appear here.</p>
+<h2>Your courses</h2>
+{% if enrolments %}
+<ul class="list-group">
+  {% for enrolment in enrolments %}
+  {% with course=enrolment.course %}
+  <li class="list-group-item">
+    <a href="{% url 'course_detail' course.pk %}">{{ course.title }}</a>
+    {% include "includes/course_badges.html" %}
+    <div class="text-body-secondary">{{ course.code }} · {{ course.category.name }} · {{ enrolment.get_role_display }}</div>
+  </li>
+  {% endwith %}
+  {% endfor %}
+</ul>
+{% else %}
+<p>You have no courses yet.</p>
+{% endif %}
 {% endblock %}

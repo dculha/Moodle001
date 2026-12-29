@@ -8,8 +8,13 @@ class BootstrapMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
-            is_checkbox = isinstance(field.widget, forms.CheckboxInput)
-            field.widget.attrs["class"] = "form-check-input" if is_checkbox else "form-control"
+            if isinstance(field.widget, forms.CheckboxInput):
+                css_class = "form-check-input"
+            elif isinstance(field.widget, forms.Select):
+                css_class = "form-select"
+            else:
+                css_class = "form-control"
+            field.widget.attrs["class"] = css_class
 
 
 class SignInForm(BootstrapMixin, auth_forms.AuthenticationForm):

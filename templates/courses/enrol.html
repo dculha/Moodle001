@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Enrol – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+<h1>{% if access.is_admin %}Enrol users{% else %}Enrol a student{% endif %}</h1>
+<p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>
+{% if course.is_archived %}
+<p>This course is archived, so it cannot be changed.</p>
+{% elif access.is_admin %}
+{% for errors in form.errors.values %}<div class="alert alert-danger" role="alert">{{ errors }}</div>{% endfor %}
+<form method="get" role="search" class="d-flex gap-2 mb-3">
+  <label class="visually-hidden" for="q">Search users by name or email</label>
+  <input class="form-control" type="search" id="q" name="q" value="{{ search }}" placeholder="Name or email">
+  <button class="btn btn-outline-primary">Search</button>
+</form>
+{% if results %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Enrol as</th></tr></thead>
+    <tbody>
+      {% for item in results %}
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ item.email }}</td>
+        <td>
+          <form method="post" class="d-flex flex-wrap gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="email" value="{{ item.email }}">
+            <button class="btn btn-sm btn-outline-primary" name="role" value="student">Student<span class="visually-hidden">: {{ item.name }}</span></button>
+            <button class="btn btn-sm btn-outline-secondary" name="role" value="teacher">Teacher<span class="visually-hidden">: {{ item.name }}</span></button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if has_more %}<p>Only the first {{ results|length }} matches are shown. Search more precisely to find others.</p>{% endif %}
+{% elif search %}
+<p>No active users outside this course match your search.</p>
+{% endif %}
+{% else %}
+<form method="post" class="col-md-6">
+  {% csrf_token %}
+  {% include "includes/form_fields.html" %}
+  <button class="btn btn-primary">Enrol student</button>
+</form>
+{% endif %}
+{% endblock %}

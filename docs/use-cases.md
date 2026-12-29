@@ -22,3 +22,10 @@
 6. **Admin lockout:** admins cannot suspend themselves or remove their own admin role, so an active admin always remains.
 7. **Email changes:** users edit their own name and password; only an admin can change an email address.
 8. **Suspension:** ends the user's open sessions for good and blocks password links while it lasts. After reactivation the user must sign in again.
+9. **Opening a course:** admins and the course's teachers always can; its students can only while it is visible. Anyone else gets "not found", so a link never reveals that a course exists.
+10. **Editing a course:** teachers change the description and visibility; only admins change the code, title and category, or archive it.
+11. **Archived courses:** read-only for everyone until an admin unarchives them. Students can still open them if they are visible.
+12. **Finding users to enrol:** teachers enter a student's exact email address, so they cannot browse all users; admins search by name or email.
+13. **Changing roles:** only an admin can change a role in a course, including enrolling a former teacher as a student. From M4, not once the student has submissions or grades.
+14. **Courses without a teacher:** allowed, because admins create courses before assigning anyone.
+15. **Categories:** names are unique, and a category that contains courses cannot be deleted.

@@ -1,0 +1,2 @@
+{% if course.is_archived %}<span class="badge text-bg-secondary">Archived</span>{% endif %}
+{% if not course.is_visible %}<span class="badge text-bg-warning">Hidden from students</span>{% endif %}

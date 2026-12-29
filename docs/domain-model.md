@@ -6,7 +6,7 @@
 |---|---|---|
 | **User** | name, email, password hash, status, is-admin | Suspended, never deleted, once they have course history |
 | **Category** | name | Flat list, no nesting |
-| **Course** | code, title, description, visibility, archived | Belongs to one category |
+| **Course** | code, title, description, visibility, archived | Belongs to one category; the code is unique, ignoring case |
 | **Enrolment** | user, course, role, status | Role is teacher or student; unenrolling makes it inactive |
 | **Section** | title, position, visibility | Belongs to one course |
 | **CourseItem** | title, position, visibility, type | Belongs to one section; type is page, file, link, video or assignment |

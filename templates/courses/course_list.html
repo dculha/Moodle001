@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Courses – LMS{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="mb-0">Courses</h1>
+  <div>
+    <a class="btn btn-outline-primary" href="{% url 'category_list' %}">Categories</a>
+    <a class="btn btn-primary" href="{% url 'course_create' %}">Add course</a>
+  </div>
+</div>
+<form method="get" role="search" class="d-flex gap-2 mb-3">
+  <label class="visually-hidden" for="q">Search by code or title</label>
+  <input class="form-control" type="search" id="q" name="q" value="{{ search }}" placeholder="Code or title">
+  <button class="btn btn-outline-primary">Search</button>
+</form>
+{% if page.object_list %}
+<div class="table-responsive">
+  <table class="table">
+    <thead><tr><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {% for course in page %}
+      <tr>
+        <td>{{ course.code }}</td>
+        <td><a href="{% url 'course_detail' course.pk %}">{{ course.title }}</a></td>
+        <td>{{ course.category.name }}</td>
+        <td>{% if course.is_visible and not course.is_archived %}Visible{% else %}{% include "includes/course_badges.html" %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif search %}
+<p>No courses match your search.</p>
+{% else %}
+<p>There are no courses yet.</p>
+{% endif %}
+{% include "includes/pagination.html" %}
+{% endblock %}

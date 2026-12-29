@@ -1,0 +1,189 @@
+"""Use cases: permission checks and transactions live here."""
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Count, ProtectedError, Q
+from django.shortcuts import get_object_or_404
+
+from identity.models import User
+from identity.policy import require_admin
+from identity.services import list_users
+
+from .models import Category, Course, Enrolment, Role
+from .policy import require_change, require_manage
+
+# Categories
+
+
+def list_categories(actor):
+    require_admin(actor)
+    return Category.objects.annotate(course_count=Count("courses")).order_by("name")
+
+
+def get_category(actor, category_id):
+    require_admin(actor)
+    return get_object_or_404(Category, pk=category_id)
+
+
+def create_category(actor, *, name):
+    require_admin(actor)
+    return _save_category(Category(name=name))
+
+
+def rename_category(actor, category_id, *, name):
+    category = get_category(actor, category_id)
+    category.name = name
+    return _save_category(category)
+
+
+def delete_category(actor, category_id):
+    category = get_category(actor, category_id)
+    try:
+        with transaction.atomic():
+            category.delete()
+    except (ProtectedError, IntegrityError):
+        raise ValidationError(
+            "This category contains courses. Move them to another category first."
+        ) from None
+    return category
+
+
+def _save_category(category):
+    try:
+        with transaction.atomic():
+            category.save()
+    except IntegrityError:
+        raise ValidationError({"name": "Another category already has this name."}) from None
+    return category
+
+
+# Courses
+
+
+def list_courses(actor, search=""):
+    require_admin(actor)
+    courses = Course.objects.select_related("category").order_by("is_archived", "code")
+    if search:
+        courses = courses.filter(Q(code__icontains=search) | Q(title__icontains=search))
+    return courses
+
+
+def list_own_enrolments(actor):
+    """The actor's courses, without those hidden from them as a student."""
+    return (
+        Enrolment.objects.filter(user=actor, is_active=True)
+        .exclude(role=Role.STUDENT, course__is_visible=False)
+        .select_related("course__category")
+        .order_by("course__is_archived", "course__title", "pk")
+    )
+
+
+def create_course(actor, *, category, code, title, description):
+    """Create a course, hidden from students until someone makes it visible."""
+    require_admin(actor)
+    course = Course(category=category, code=code, title=title, description=description)
+    return _save_course(course)
+
+
+@transaction.atomic
+def update_course(actor, course_id, **changes):
+    course, access = require_change(actor, course_id)
+    if not access.can_edit_fields(changes):
+        raise PermissionDenied("Only an administrator can change this.")
+    for field, value in changes.items():
+        setattr(course, field, value)
+    return _save_course(course, update_fields=list(changes))
+
+
+@transaction.atomic
+def set_course_archived(actor, course_id, *, is_archived):
+    require_admin(actor)
+    course = get_object_or_404(Course.objects.select_for_update(), pk=course_id)
+    course.is_archived = is_archived
+    course.save(update_fields=["is_archived"])
+    return course
+
+
+def _save_course(course, **kwargs):
+    try:
+        with transaction.atomic():
+            course.save(**kwargs)
+    except IntegrityError:
+        raise ValidationError({"code": "Another course already has this code."}) from None
+    return course
+
+
+# Enrolment
+
+
+def list_participants(actor, course_id):
+    course, _ = require_manage(actor, course_id)
+    return (
+        course.enrolments.filter(is_active=True)
+        .select_related("user")
+        .order_by("-role", "user__name", "pk")  # teachers first
+    )
+
+
+def search_users_to_enrol(actor, course_id, search):
+    """Active users not yet in the course. Admins only: teachers enter an exact
+    email address instead, so they cannot browse everyone."""
+    require_admin(actor)
+    enrolled = Enrolment.objects.filter(course_id=course_id, is_active=True)
+    return (
+        list_users(actor, search)
+        .filter(is_active=True)
+        .exclude(pk__in=enrolled.values("user_id"))
+    )
+
+
+@transaction.atomic
+def enrol(actor, course_id, *, email, role):
+    """Enrol a user, or reactivate their earlier enrolment with its work."""
+    course, access = require_change(actor, course_id)
+    if not access.can_manage_role(role):
+        raise PermissionDenied("Only an administrator can enrol teachers.")
+    user = User.objects.filter(email__iexact=email.strip(), is_active=True).first()
+    if user is None:
+        raise ValidationError("No active user has this email address.")
+    enrolment = Enrolment.objects.filter(user=user, course=course).first()
+    if enrolment is None:
+        return Enrolment.objects.create(user=user, course=course, role=role)
+    if enrolment.is_active:
+        raise ValidationError(f"{user.name} is already enrolled in this course.")
+    if not access.can_manage_role(enrolment.role):
+        raise ValidationError(
+            f"{user.name} was a teacher in this course. Ask an administrator to enrol them."
+        )
+    enrolment.role, enrolment.is_active = role, True
+    enrolment.save(update_fields=["role", "is_active"])
+    return enrolment
+
+
+@transaction.atomic
+def unenrol(actor, course_id, enrolment_id):
+    """Remove access but keep the enrolment, and with it any submissions and grades."""
+    course, access = require_change(actor, course_id)
+    enrolment = _get_active_enrolment(course, enrolment_id)
+    if not access.can_manage_role(enrolment.role):
+        raise PermissionDenied("Only an administrator can unenrol teachers.")
+    enrolment.is_active = False
+    enrolment.save(update_fields=["is_active"])
+    return enrolment
+
+
+@transaction.atomic
+def change_role(actor, course_id, enrolment_id, *, role):
+    # M4: refuse this once the student has submissions or grades.
+    require_admin(actor)
+    course, _ = require_change(actor, course_id)
+    enrolment = _get_active_enrolment(course, enrolment_id)
+    enrolment.role = Role(role)
+    enrolment.save(update_fields=["role"])
+    return enrolment
+
+
+def _get_active_enrolment(course, enrolment_id):
+    return get_object_or_404(
+        course.enrolments.select_related("user"), pk=enrolment_id, is_active=True
+    )

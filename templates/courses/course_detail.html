@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }} – LMS{% endblock %}
+{% block content %}
+<h1>{{ course.title }}</h1>
+<p class="text-body-secondary">{{ course.code }} · {{ course.category.name }} {% include "includes/course_badges.html" %}</p>
+{% if course.is_archived %}<p>This course is archived and read-only.</p>{% endif %}
+{{ course.description|linebreaks }}
+{% if access.can_manage %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% if access.can_change %}<a class="btn btn-outline-primary" href="{% url 'course_edit' course.pk %}">Edit course</a>{% endif %}
+  {% if access.is_admin %}
+  <form method="post" action="{% if course.is_archived %}{% url 'course_unarchive' course.pk %}{% else %}{% url 'course_archive' course.pk %}{% endif %}">
+    {% csrf_token %}<button class="btn btn-outline-secondary">{% if course.is_archived %}Unarchive{% else %}Archive{% endif %} course</button>
+  </form>
+  {% endif %}
+</div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <h2 class="mb-0">Participants</h2>
+  {% if access.can_change %}<a class="btn btn-primary" href="{% url 'enrol' course.pk %}">{% if access.is_admin %}Enrol users{% else %}Enrol students{% endif %}</a>{% endif %}
+</div>
+{% if participants %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th>{% if access.can_change %}<th scope="col">Actions</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for item in participants %}
+      {% with enrolment=item.enrolment %}
+      <tr>
+        <td>{{ enrolment.user.name }}{% if not enrolment.user.is_active %} <span class="badge text-bg-secondary">Suspended</span>{% endif %}</td>
+        <td>{{ enrolment.user.email }}</td>
+        <td>{{ enrolment.get_role_display }}</td>
+        {% if access.can_change %}
+        <td>
+          <div class="d-flex flex-wrap gap-2">
+            {% if access.is_admin %}
+            <form method="post" action="{% if item.other_role == 'teacher' %}{% url 'make_teacher' course.pk enrolment.pk %}{% else %}{% url 'make_student' course.pk enrolment.pk %}{% endif %}">
+              {% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Make {{ item.other_role }}<span class="visually-hidden">: {{ enrolment.user.name }}</span></button>
+            </form>
+            {% endif %}
+            {% if item.can_unenrol %}
+            <form method="post" action="{% url 'unenrol' course.pk enrolment.pk %}">
+              {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Unenrol<span class="visually-hidden"> {{ enrolment.user.name }}</span></button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+        {% endif %}
+      </tr>
+      {% endwith %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Nobody is enrolled yet.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

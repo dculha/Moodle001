@@ -1,6 +1,6 @@
 {% for section in sections %}
 <section class="card mb-3" id="section-{{ section.pk }}" aria-labelledby="section-title-{{ section.pk }}">
-  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div class="card-header bg-body d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
       <h3 class="h5 mb-0 d-inline" id="section-title-{{ section.pk }}">{{ section.title }}</h3>
       {% if not section.is_visible %}<span class="badge text-bg-warning">Hidden from students</span>{% endif %}
@@ -40,7 +40,7 @@
   <p class="card-body mb-0">This section is empty.</p>
   {% endif %}
   {% if access.can_change %}
-  <div class="card-footer d-flex flex-wrap gap-2">
+  <div class="card-footer bg-body d-flex flex-wrap gap-2">
     {% for value, label in item_types %}<a class="btn btn-sm btn-outline-primary" href="{% url 'item_create' course.pk section.pk value %}">Add {{ label|lower }}<span class="visually-hidden"> to {{ section.title }}</span></a>{% endfor %}
   </div>
   {% endif %}

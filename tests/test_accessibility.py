@@ -1,0 +1,282 @@
+"""NFR-8 and NFR-9: automatic checks of the core pages in a real browser.
+
+These find only some problems. docs/quality-report.md lists the manual checks.
+"""
+
+import re
+from datetime import timedelta
+from decimal import Decimal
+
+import pytest
+from axe_playwright_python.sync_playwright import Axe
+from django.contrib.auth.tokens import default_token_generator
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client
+from django.utils import timezone
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+from helpers import make_user, url
+from playwright.sync_api import sync_playwright
+
+from assignments import services as assignment_services
+from courses import content
+from courses.models import Category, Course, Enrolment
+from courses.rules import STUDENT, TEACHER
+from grading import services as grading_services
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+WCAG = {
+    "runOnly": {
+        "type": "tag",
+        "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"],
+    }
+}
+DESKTOP = {"width": 1280, "height": 800}
+# The width at which WCAG requires pages to work without scrolling sideways. It
+# also equals a normal window at 400% zoom.
+NARROW = {"width": 320, "height": 640}
+
+
+@pytest.fixture
+def people():
+    """A course with every type of content, work and grade, and its people."""
+    admin = make_user("Ada", is_admin=True)
+    teacher, student, late = make_user("Tess"), make_user("Sam"), make_user("Nora")
+    category = Category.objects.create(name="Science")
+    course = Course.objects.create(
+        category=category,
+        code="CS101",
+        title="Introduction to programming",
+        description="First steps.",
+        is_visible=True,
+    )
+    Enrolment.objects.create(user=teacher, course=course, role=TEACHER)
+    sam = Enrolment.objects.create(user=student, course=course, role=STUDENT)
+    Enrolment.objects.create(user=late, course=course, role=STUDENT)
+    section = content.add_section(teacher, course.pk, title="Week 1", is_visible=True)
+    items = {
+        type: content.add_item(
+            teacher,
+            course.pk,
+            section.pk,
+            type=type,
+            title=f"A {type}",
+            is_visible=type != "link",
+            content=value,
+        ).pk
+        for type, value in {
+            "page": "# Heading\n\nSome **text**\n\n- one\n- two\n\n[A link](https://example.com)",
+            "link": "https://example.com/a-long-address-that-does-not-fit-on-a-narrow-screen",
+            "file": SimpleUploadedFile("notes.pdf", b"%PDF-1.7 notes"),
+        }.items()
+    }
+    assignments = [
+        assignment_services.add_assignment(
+            teacher,
+            course.pk,
+            section_id=section.pk,
+            title=title,
+            is_visible=True,
+            instructions="Write **clearly**",
+            due_at=timezone.now() + timedelta(days=days),
+            max_points=20,
+            accepts_late=True,
+        ).item_id
+        for title, days in (("Essay", 1), ("Lab report", -1), ("Project", 1), ("Exam", 1))
+    ]
+    graded, late_work, waiting, _ = assignments
+    for item_id in assignments[:3]:
+        file = SimpleUploadedFile("a-rather-long-file-name.pdf", b"%PDF-1.7 work")
+        assignment_services.submit(
+            student, course.pk, item_id, text="My work", file=file, late_warned=True
+        )
+    for item_id in (waiting, graded):
+        ids = course.pk, item_id, sam.pk
+        grading_services.save_grade(
+            teacher,
+            *ids,
+            points=Decimal("17.5"),
+            feedback="Well argued",
+            seen_version=grading_services.get_student_work(teacher, *ids).version,
+        )
+    grading_services.release_grades(teacher, course.pk, graded)
+
+    uid = urlsafe_base64_encode(force_bytes(late.pk))
+    work = sam.submissions.first()
+    everyone = [
+        url("dashboard"),
+        url("profile"),
+        url("password_change"),
+        url("course_detail", course.pk),
+        url("course_grades", course.pk),
+        url("item_detail", course.pk, items["page"]),
+        url("item_detail", course.pk, items["file"]),
+        *(url("assignment_detail", course.pk, item_id) for item_id in assignments),
+        "/nothing-here/",
+    ]
+    return {
+        None: [
+            url("home"),
+            url("login"),
+            url("password_reset"),
+            url("password_reset_done"),
+            url("password_reset_confirm", uid, default_token_generator.make_token(late)),
+            url("password_reset_confirm", uid, "expired"),
+        ],
+        student: [
+            *everyone,
+            url("submit", course.pk, late_work),
+            url("submit", course.pk, assignments[3]),
+            url("submission_detail", course.pk, graded, work.pk),
+            url("user_list"),  # no access
+        ],
+        teacher: [
+            *everyone,
+            url("item_detail", course.pk, items["link"]),
+            url("course_edit", course.pk),
+            url("enrol", course.pk),
+            url("section_create", course.pk),
+            url("section_edit", course.pk, section.pk),
+            *(url("item_edit", course.pk, item_id) for item_id in items.values()),
+            url("item_create", course.pk, section.pk, "video"),
+            url("item_delete", course.pk, items["file"]),
+            url("assignment_create", course.pk, section.pk),
+            url("assignment_edit", course.pk, graded),
+            url("grade", course.pk, graded, sam.pk),
+            url("grade", course.pk, late_work, sam.pk),
+            url("grade_remove", course.pk, graded, sam.pk),
+        ],
+        admin: [
+            url("course_list"),
+            url("course_create"),
+            url("course_edit", course.pk),
+            url("category_list"),
+            url("category_edit", category.pk),
+            url("enrol", course.pk) + "?q=a",
+            url("user_list"),
+            url("user_create"),
+            url("user_edit", teacher.pk),
+        ],
+    }
+
+
+@pytest.fixture
+def open_browser(live_server, people):
+    """Yields each person's pages with a browser signed in as that person."""
+    sessions = []
+    for user, addresses in people.items():
+        client = Client()
+        if user:
+            client.force_login(user)
+        cookies = [
+            {"name": name, "value": morsel.value, "url": live_server.url}
+            for name, morsel in client.cookies.items()
+        ]
+        sessions.append((user.name if user else "Nobody", cookies, addresses))
+    # Django refuses database access from here on.
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+
+        def open_browser(viewport):
+            for name, cookies, addresses in sessions:
+                context = browser.new_context(
+                    base_url=live_server.url,
+                    viewport=viewport,
+                    reduced_motion="reduce",  # do not check pages halfway an animation
+                )
+                context.add_cookies(cookies)
+                page = context.new_page()
+                page.set_default_timeout(5_000)
+                yield name, page, addresses
+
+        yield open_browser
+        browser.close()
+
+
+def find_violations(page):
+    violations = Axe().run(page, options=WCAG).response["violations"]
+    return [
+        f"{violation['id']} at {node['target']}: {node['failureSummary']}"
+        for violation in violations
+        for node in violation["nodes"]
+    ]
+
+
+@pytest.mark.parametrize("viewport", [DESKTOP, NARROW], ids=["desktop", "narrow"])
+def test_core_pages(open_browser, viewport):
+    problems = []
+    for name, page, addresses in open_browser(viewport):
+        titles = {}
+        for address in addresses:
+            page.goto(address)
+            assert "/sign-in/" not in page.url or address == url("login")
+            where = f"{name} on {address}"
+            problems += [f"{where}: {violation}" for violation in find_violations(page)]
+            if page.evaluate("document.documentElement.scrollWidth > window.innerWidth"):
+                problems.append(f"{where}: scrolls sideways")
+            if page.locator("h1").count() != 1:
+                problems.append(f"{where}: needs one main heading")
+            titles.setdefault(page.title(), set()).add(page.locator("h1").inner_text())
+        problems += [
+            f"{name} sees the same title for {pages}: {title}"
+            for title, pages in titles.items()
+            if len(pages) > 1
+        ]
+    assert not problems, "\n".join(problems)
+
+
+def test_form_mistakes_are_announced(open_browser):
+    """The message is tied to its field, so a screen reader reads both."""
+    for name, page, addresses in open_browser(DESKTOP):
+        if name != "Tess":
+            continue
+        page.goto(next(address for address in addresses if re.search(r"/grades/\d+/$", address)))
+        page.get_by_label("Points").fill("99")
+        page.get_by_role("button", name="Save grade").click()
+        field = page.get_by_label("Points")
+        assert field.get_attribute("aria-invalid") == "true"
+        described_by = field.get_attribute("aria-describedby").split()
+        texts = [page.locator(f"[id='{id}']").inner_text() for id in described_by]
+        assert any("between 0 and 20" in text for text in texts)
+        assert not find_violations(page)
+
+
+def test_keyboard(open_browser):
+    """Everything can be reached with Tab, in order, with visible focus."""
+    describe = """() => {
+        const e = document.activeElement, s = getComputedStyle(e), box = e.getBoundingClientRect();
+        return {
+            index: [...document.querySelectorAll('*')].indexOf(e),
+            tag: e.tagName, text: (e.innerText || e.name || '').trim(),
+            visible: s.outlineStyle !== 'none' || s.boxShadow !== 'none',
+            onScreen: box.bottom > 0 && box.top < innerHeight,
+        };
+    }"""
+    count = """[...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]
+        .filter(e => e.type !== 'hidden' && !e.disabled).length"""
+    problems = []
+    for name, page, addresses in open_browser(DESKTOP):
+        for address in addresses:
+            page.goto(address)
+            # Start at the top, also on pages that focus their first field.
+            page.evaluate("document.body.tabIndex = -1; document.body.focus()")
+            expected, seen = page.evaluate(count), []
+            for _ in range(expected + 5):
+                page.keyboard.press("Tab")
+                focus = page.evaluate(describe)
+                if focus["tag"] == "BODY" or (seen and focus["index"] == seen[0]["index"]):
+                    break
+                seen.append(focus)
+            where = f"{name} on {address}"
+            order = [focus["index"] for focus in seen]
+            if seen[0]["text"] != "Skip to content":
+                problems.append(f"{where}: starts at {seen[0]}")
+            if len(set(order)) != expected or order != sorted(order):
+                problems.append(f"{where}: reached {len(set(order))} of {expected}")
+            for previous, focus in zip([None, *seen], seen):
+                # The browser itself marks the parts of a date field.
+                same_field = previous and previous["index"] == focus["index"]
+                if not (focus["onScreen"] and (focus["visible"] or same_field)):
+                    problems.append(f"{where}: {focus}")
+    assert not problems, "\n".join(problems)

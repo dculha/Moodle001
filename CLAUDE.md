@@ -15,13 +15,14 @@ python3.13 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # se
 .venv/bin/pytest                                                            # all tests
 .venv/bin/pytest tests/test_foundation.py::test_home_page_loads             # one test
 .venv/bin/python manage.py makemigrations --check --dry-run                 # missing migrations?
+.venv/bin/python loadtest/run.py                                            # load test, run by hand
 ```
 
 PostgreSQL 17 must be running locally with a role `lms` (password `lms`, `CREATEDB` so tests can create their database) that owns a database `lms`. Settings are overridden with `LMS_*` environment variables; see `config/settings.py`. `LMS_SECRET_KEY` is mandatory when `LMS_DEBUG=0`.
 
 ## Architecture
 
-A modular monolith with server-rendered pages. `docs/` is the source of truth: `requirements.md` (scope), `use-cases.md` (acceptance criteria and agreed rules), `domain-model.md` (entities and invariants), `architecture.md` (modules, layers, decisions). Update these when a decision changes.
+A modular monolith with server-rendered pages. `docs/` is the source of truth: `requirements.md` (scope), `use-cases.md` (acceptance criteria and agreed rules), `domain-model.md` (entities and invariants), `architecture.md` (modules, layers, decisions), `quality-report.md` (measured results). Update these when a decision changes.
 
 - Each module is a Django app. They are `identity`, `files`, `courses`, `assignments` and `grading`. Dependencies go one way, as listed in `architecture.md`.
 - Permission checks and transactions belong in the application layer, not in views or templates. Domain rules are plain functions or classes testable without a database.
@@ -35,5 +36,7 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - Shared test fixtures are in `tests/conftest.py`. Two `pytest` processes at once need different `LMS_DB_NAME` values, or they clash over one test database; the named database need not exist.
 - `tests/test_core_flow.py` runs the core flow in a real browser. Create its data before Playwright starts, because Django refuses database access while it runs.
 - `identity.User` signs in by email, case-insensitively. `is_admin` is the LMS administrator role; `is_superuser` is only Django's own flag. Teacher and student are per-course roles and never belong on `User`. Suspend users with `is_active=False` rather than deleting them.
+- New pages belong in the list in `tests/test_accessibility.py`. Give wide tables `table-responsive position-relative`, and keep links off grey backgrounds: Bootstrap's blue is too pale there.
+- `scripts/backup.py` and `scripts/restore.py` must keep refusing to overwrite data.
 
 A milestone is done when its acceptance criteria have automated tests, including tests for denied access.

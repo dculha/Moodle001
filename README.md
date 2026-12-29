@@ -1,0 +1,78 @@
+# LMS
+
+A learning management system similar to Moodle, built from scratch with Django as a university project. Admins create courses, teachers add content and assignments, students hand in work, teachers grade it, and students see their grades.
+
+## Set up
+
+You need Python 3.13 and PostgreSQL 17. On a Mac: `brew install python@3.13 postgresql@17 && brew services start postgresql@17`.
+
+```bash
+psql postgres -c "create role lms login createdb password 'lms'"
+psql postgres -c "create database lms owner lms"
+
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/playwright install --only-shell chromium   # for the browser tests
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py createsuperuser           # the first administrator
+```
+
+## Run
+
+```bash
+.venv/bin/python manage.py runserver
+```
+
+Open http://localhost:8000 and sign in. Emails, such as the link for a new user to choose a password, are printed in the terminal.
+
+After updating the code, run `migrate` again.
+
+## Test
+
+```bash
+.venv/bin/pytest                         # everything except the load test
+.venv/bin/python loadtest/run.py         # 50 simultaneous users, about 1.5 minutes
+```
+
+Results against the quality targets are in [docs/quality-report.md](docs/quality-report.md).
+
+## Back up and restore
+
+**Stop the site first**, so that the database and the uploaded files match.
+
+```bash
+.venv/bin/python scripts/backup.py
+```
+
+This creates a folder such as `backups/2026-12-29_101500`, holding the database, the uploaded files and a list of checksums. Copy it to another disk: a backup on the same disk does not help if the disk fails. It contains private work and password hashes and is **not encrypted**, so keep it somewhere private.
+
+Restoring never overwrites anything. Give it a new database name and a new folder:
+
+```bash
+export LMS_DB_NAME=lms_restored LMS_MEDIA_ROOT="$PWD/media_restored"
+.venv/bin/python scripts/restore.py backups/2026-12-29_101500
+.venv/bin/python manage.py migrate       # if the code is newer than the backup
+.venv/bin/python manage.py runserver     # check the result
+```
+
+The site uses the restored data for as long as these two variables are set. Settings are not in the backup. If `LMS_SECRET_KEY` changes, everyone has to sign in again and unused password links stop working.
+
+## Run without debug mode
+
+`runserver` is for development only. Gunicorn runs the site for real use:
+
+```bash
+export LMS_DEBUG=0 LMS_SECRET_KEY="a long random value" LMS_ALLOWED_HOSTS=example.com
+.venv/bin/python manage.py collectstatic --noinput
+.venv/bin/gunicorn config.wsgi
+```
+
+People can then sign in only over HTTPS, which a web server in front of Gunicorn must provide. Setting that up is outside this project so far.
+
+## Documentation
+
+- [Requirements](docs/requirements.md)
+- [Use cases and agreed rules](docs/use-cases.md)
+- [Domain model](docs/domain-model.md)
+- [Architecture](docs/architecture.md)
+- [Quality report](docs/quality-report.md)

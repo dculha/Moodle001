@@ -10,6 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 
 PASSWORD = "a-long-passphrase"
 PHONE = {"width": 390, "height": 844}
+DESKTOP = {"width": 1280, "height": 800}
 
 
 @pytest.fixture
@@ -42,10 +43,11 @@ def fits_the_screen(page):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_core_flow(sign_in):
-    admin = sign_in("Ada")
-    teacher = sign_in("Tess")
-    student = sign_in("Sam", viewport=PHONE)
+@pytest.mark.parametrize("screen", [DESKTOP, PHONE], ids=["desktop", "phone"])
+def test_core_flow(sign_in, screen):
+    admin = sign_in("Ada", viewport=screen)
+    teacher = sign_in("Tess", viewport=screen)
+    student = sign_in("Sam", viewport=screen)
 
     # The admin creates a category and a course, and enrols both users.
     admin.goto("/categories/")
@@ -82,7 +84,7 @@ def test_core_flow(sign_in):
     teacher.locator("main form").get_by_role("button").click()
     expect(teacher.get_by_role("heading", name="Essay", exact=True)).to_be_visible()
 
-    # The student hands in text and a file, on a phone.
+    # The student hands in text and a file.
     student.goto("/dashboard/")
     student.get_by_role("link", name="Programming").click()
     student.get_by_role("link", name="Essay").click()

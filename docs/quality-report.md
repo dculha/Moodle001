@@ -1,0 +1,79 @@
+# Quality report
+
+Measured on 29 December 2026, at the end of M6.
+
+| ID | Target | Result |
+|---|---|---|
+| NFR-1 | 95% of requests within 1 second with 50 simultaneous users | **Met:** 95% within 0.1 seconds |
+| NFR-4 | A confirmed submission survives an application restart | **Met**, also after a forced stop |
+| NFR-5 | One documented, successfully tested backup and restore | **Met** |
+| NFR-6 | Passwords hashed; tests show each role is denied what it should not do | **Met**, in the tests of each milestone |
+| NFR-8 | Core pages meet WCAG 2.2 AA | **No known problems.** Not proven: the screen reader check below is still to do |
+| NFR-9 | Core flow works on phone and desktop | **Met** in Chromium at both sizes; not tried on a real phone |
+| NFR-11 | Grading and permission rules covered by automated tests | **Met** |
+
+## Performance (NFR-1)
+
+`loadtest/run.py` starts the site with Gunicorn, without debug mode, and lets Locust act as 50 people for one minute: 44 students, 5 teachers and an admin. All sign in during the first 5 seconds, then wait 1 to 5 seconds between clicks. The database holds 500 users, 20 courses, 13,368 submissions and 10,053 grades. Every student and teacher works in the same course, which has 100 students and 15 assignments.
+
+| Page | Requests | Average | 95% within |
+|---|---|---|---|
+| Signing in | 50 | 155 ms | 170 ms |
+| Saving a grade | 22 | 88 ms | 110 ms |
+| Submitting a 0.5 MB file | 54 | 85 ms | 100 ms |
+| Gradebook with 100 students | 14 | 81 ms | 96 ms |
+| Assignment page (student) | 158 | 56 ms | 72 ms |
+| Course page | 401 | 27 ms | 49 ms |
+| **All requests** | **1,202** | **39 ms** | **98 ms** |
+
+No request failed, and the slowest took 172 ms. No page needed to be made faster.
+
+**Limits:** the site, the database and the simulated users shared one Mac mini with 10 processor cores and 24 GB of memory. There was no network delay and no HTTPS. A smaller server would be slower. Pages with few requests, such as the gradebook, are less precisely measured.
+
+## Reliability (NFR-4)
+
+`tests/test_recovery.py` hands in text and a file, force-stops the server as soon as the submission is confirmed, starts it again and reads both back.
+
+**Limits:** this covers a crash of the site, not a power failure or a broken disk. Backups are for those.
+
+## Backup and restore (NFR-5)
+
+The instructions are in the [README](../README.md#back-up-and-restore). The automated tests restore into a new database and folder and compare every row of every table, every ID counter and every file. They also check that a damaged or incomplete backup is refused, that nothing is overwritten and that a failed restore leaves nothing behind.
+
+A rehearsal with the load test's data (96 MB, 100 files) took 0.3 seconds to back up and 0.5 seconds to restore. All files and the five main tables were identical, and signing in, viewing grades and downloading a file worked on the restored site.
+
+**Limits:** backups are made by hand, and anything saved after the last one is lost when it is needed. The backup refuses to run while others use the database, but cannot notice a running site that is idle, so stop the site yourself.
+
+## Accessibility (NFR-8) and phones (NFR-9)
+
+`tests/test_accessibility.py` opens the core pages as a visitor, student, teacher and admin in Chromium and checks that:
+
+- axe finds no violations of WCAG 2.0, 2.1 and 2.2, levels A and AA
+- pages never scroll sideways at 320 pixels wide, which equals 400% zoom; wide tables scroll inside their own area
+- every link, button and field is reached with Tab, in order, with visible focus, starting with "Skip to content"
+- each page has one main heading and a title that tells it apart
+- a mistake in a form is tied to its field
+
+`tests/test_core_flow.py` runs the whole core flow at desktop and at phone size.
+
+Found and fixed in M6:
+
+- links in the top bar and in section headers were too pale against grey
+- pages with tables scrolled sideways on narrow screens
+- the page for an expired password link had the title "Choose a password"
+
+Checked by eye: the two fields that axe could not judge (dark text on white), the focus mark on the date field's calendar button, and four teacher pages at 320 pixels.
+
+**Limits:** automatic checks find only part of all problems. Safari, Firefox, real phones and screen readers were not tried. Embedded YouTube and Vimeo players are outside our control.
+
+### Still to do: a screen reader check
+
+About 15 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Command+F5. Control+Option (VO) with the arrow keys moves through the page.
+
+1. **Sign in** with a wrong password. Is the error read out, or easy to find?
+2. **Open a course.** Press VO+U and look at the headings and links. Does each link make sense by itself, such as "Edit, Week 1"?
+3. **Submit work** as a student without entering anything, then with text. Are the field names, the error and the confirmation clear?
+4. **Grade that work** as a teacher and enter too many points. Is the error read together with the Points field?
+5. **Open the gradebook** and move through the table with VO and the arrow keys. Are the student and the assignment read with each grade?
+
+Note the date and any problems here.

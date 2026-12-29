@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Page not found – LMS{% endblock %}
+{% block content %}
+<h1>Page not found</h1>
+<p>The address may be wrong, or the page may no longer be available to you.</p>
+<p><a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">Go to the start page</a></p>
+{% endblock %}

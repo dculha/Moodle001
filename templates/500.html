@@ -1,0 +1,17 @@
+{% load static %}<!doctype html>
+{# Does not extend base.html: here Django does not know who is signed in, and something is broken. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong – LMS</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+</head>
+<body>
+  <main class="container py-4">
+    <h1>Something went wrong</h1>
+    <p>The page could not be shown because of an error on our side. Go back and check whether your last change was saved before you repeat it.</p>
+    <p><a href="{% url 'home' %}">Go to the start page</a></p>
+  </main>
+</body>
+</html>

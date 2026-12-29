@@ -29,7 +29,7 @@
   {% if access.can_change %}<a class="btn btn-primary" href="{% url 'enrol' course.pk %}">{% if access.is_admin %}Enrol users{% else %}Enrol students{% endif %}</a>{% endif %}
 </div>
 {% if participants %}
-<div class="table-responsive">
+<div class="table-responsive position-relative">
   <table class="table align-middle">
     <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th>{% if access.can_change %}<th scope="col">Actions</th>{% endif %}</tr></thead>
     <tbody>

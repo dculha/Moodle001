@@ -60,8 +60,10 @@ Accepted for now:
 | Small interactions | HTMX, only where needed |
 | Styling | Bootstrap |
 | Text pages | Markdown, rendered by markdown-it-py |
-| Tests | pytest; Playwright for the core flow |
+| Tests | pytest; Playwright for the core flow, axe for accessibility |
 | Uploaded files | Private local folder |
+| Running outside development | Gunicorn; WhiteNoise serves the styling |
+| Load test | Locust |
 | Local setup | PostgreSQL installed through Homebrew; Docker is not used |
 
 Laravel, Spring Boot and ASP.NET Core were considered. Django was chosen for its built-in sign-in, password reset, forms, migrations and testing, and because its apps map well to the modules above. The university imposes no known technology constraints.

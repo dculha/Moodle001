@@ -59,18 +59,31 @@ def quiz_edit(request, course_id, item_id):
         initial=initial,
         sections=course.sections.order_by("position"),
     )
+    hidden_field = None
     if form.is_valid():
         data = dict(form.cleaned_data)
         try:
             services.update_quiz(
-                request.user, course_id, item_id, section_id=data.pop("section").pk, **data
+                request.user,
+                course_id,
+                item_id,
+                section_id=data.pop("section").pk,
+                answers_warned="answers_warned" in request.POST,
+                **data,
             )
         except ValidationError as error:
             form.add_error(None, error)
+            if isinstance(error, services.AnswersKnown):
+                hidden_field = "answers_warned"
         else:
             messages.success(request, "The quiz was saved.")
             return _to_quiz(course_id, item_id)
-    context = {"course": course, "form": form, "heading": f"Edit {quiz}"}
+    context = {
+        "course": course,
+        "form": form,
+        "heading": f"Edit {quiz}",
+        "hidden_field": hidden_field,
+    }
     return render(request, "courses/content_form.html", context)
 
 
@@ -229,6 +242,14 @@ def question_edit(request, course_id, item_id, question_id):
         initial=form_class.get_initial(question),
         fixed_options=len(question.options.all()) if quiz.has_attempts else None,
     )
+    if request.method == "POST" and quiz.has_attempts and "is_fixed" not in request.POST:
+        # The form ignores such changes, so do not pretend that they were saved.
+        form.add_error(
+            None,
+            "Nothing was saved, because a student handed in this quiz after you opened this "
+            "page. The points and the number of options are now fixed. Check the question "
+            "below, then save it again.",
+        )
     if form.is_valid():
         try:
             services.update_question(
@@ -240,8 +261,13 @@ def question_edit(request, course_id, item_id, question_id):
             note = " All attempts were scored again." if quiz.has_attempts else ""
             messages.success(request, f"The question was saved.{note}")
             return _to_quiz(course_id, item_id, f"#question-{question_id}")
-    heading = f"Edit {question.get_type_display().lower()} question"
-    context = {"course": course, "quiz": quiz, "form": form, "heading": heading}
+    context = {
+        "course": course,
+        "quiz": quiz,
+        "form": form,
+        "heading": f"Edit {question.get_type_display().lower()} question",
+        "hidden_field": "is_fixed" if quiz.has_attempts else None,
+    }
     return render(request, "quizzes/question_form.html", context)
 
 

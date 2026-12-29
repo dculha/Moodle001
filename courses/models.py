@@ -24,6 +24,9 @@ class Course(models.Model):
     description = models.TextField(blank=True)
     is_visible = models.BooleanField(default=False, help_text="Whether students can open it.")
     is_archived = models.BooleanField(default=False, help_text="Archived courses are read-only.")
+    archived_at = models.DateTimeField(
+        null=True, blank=True, help_text="Unknown for courses archived before this was kept."
+    )
 
     class Meta:
         constraints = [

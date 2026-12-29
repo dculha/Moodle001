@@ -152,8 +152,9 @@ def get_own_grades(actor, course_id):
     if access.role != STUDENT:
         raise PermissionDenied("Only a student of this course has grades.")
     columns = [column for column in _list_columns(course) if column.is_visible]
-    enrolments = course.enrolments.filter(user_id=actor.pk, is_active=True)
-    [cells] = _get_cells(columns, enrolments, Q(released_at__isnull=False)).values()
+    # The student may have been unenrolled since the check.
+    enrolment = get_object_or_404(course.enrolments, user_id=actor.pk, is_active=True)
+    cells = _get_cells(columns, [enrolment], Q(released_at__isnull=False))[enrolment]
     return {"cells": cells, "total": _get_total(cells)}
 
 

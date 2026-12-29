@@ -145,6 +145,8 @@ def test_attempt_rule(now, used, question_count, allowed):
         ("ıstanbul", "Istanbul", True),
         ("I\u0307zmir", "izmir", True),  # the dot as a separate character
         ("DIYARBAKIR", "Diyarbakır", True),
+        ("İstanbul".lower(), "İstanbul", True),  # leaves a separate dot after the i
+        ("istanbul", "İSTANBUL".lower(), True),
         ("Cafe", "Café", False),
         ("Newyork", "New York", False),
     ],
@@ -165,6 +167,23 @@ def test_short_answer_rule(given, accepted, expected):
 )
 def test_result_rule(best, max_points, now, expected):
     assert get_result(best, max_points=max_points, due_at=NOW, now=now) == expected
+
+
+@pytest.mark.parametrize(
+    "best, archived_at, expected",
+    [
+        (None, NOW - HOUR, None),  # archived while the quiz was open
+        (None, NOW + HOUR, 0),
+        (None, None, None),  # archived before the time was kept
+        (4, NOW - HOUR, 4),
+    ],
+)
+def test_result_rule_in_an_archived_course(best, archived_at, expected):
+    result = get_result(
+        best, max_points=6, due_at=NOW, now=NOW + 2 * HOUR, is_archived=True,
+        archived_at=archived_at,
+    )
+    assert result == expected
 
 
 # UC-11: taking a quiz
@@ -397,7 +416,8 @@ def test_correcting_a_question_scores_every_attempt_again(as_user, teacher, stud
     form = client.get(page).context["form"]
     assert "option_3" in form.fields and "option_4" not in form.fields
     data = {"text": "x", "option_1": "Oslo!", "option_2": "Ankara", "option_3": "Rome"}
-    response = client.post(page, data | {"correct": "1", "points": "50"}, follow=True)
+    data |= {"correct": "1", "points": "50", "is_fixed": "on"}
+    response = client.post(page, data, follow=True)
     assert "All attempts were scored again." in response.content.decode()
     first.refresh_from_db()
     second.refresh_from_db()
@@ -405,10 +425,50 @@ def test_correcting_a_question_scores_every_attempt_again(as_user, teacher, stud
     assert first.answers.get(question=question).option.text == "Oslo!"
 
     question = get_question("short")
-    data = {"text": "x", "accepted": "Lima\nQuito\nCusco"}
+    data = {"text": "x", "accepted": "Lima\nQuito\nCusco", "is_fixed": "on"}
     client.post(url("question_edit", *ids, question.pk), data)
     first.refresh_from_db()
     assert first.points == 5
+
+
+def test_attempt_while_a_teacher_edits_a_question(as_user, teacher, student, ids):
+    """The teacher's new points and options must not be dropped without a word."""
+    question = get_question("choice")
+    page = url("question_edit", *ids, question.pk)
+    client = as_user(teacher)
+    assert 'name="is_fixed"' not in client.get(page).content.decode()
+    data = {"text": "New", "option_1": "Oslo", "option_2": "Ankara", "option_3": "Rome"}
+    data |= {"option_4": "Bern", "correct": "2", "points": "5"}
+    hand_in(student, ids)
+    response = as_user(teacher).post(page, data)
+    shown = response.content.decode()
+    assert response.status_code == 200 and "Nothing was saved, because a student" in shown
+    assert 'name="is_fixed"' in shown
+    question.refresh_from_db()
+    assert (question.text, question.points) == ("A choice question", 2)
+    client.post(page, data | {"is_fixed": "on"})
+    question.refresh_from_db()
+    assert (question.text, question.points, question.options.count()) == ("New", 2, 3)
+
+
+@pytest.mark.parametrize("has_attempts", [True, False])
+def test_reopening_a_quiz_warns_once(as_user, teacher, student, section, ids, has_attempts):
+    if has_attempts:
+        hand_in(student, ids)
+    pass_due_date()
+    client = as_user(teacher)
+    page = url("quiz_edit", *ids)
+    data = {"title": "New", "max_attempts": "2", "section": section.pk, "is_visible": "on"}
+    client.post(page, data | {"due_at": "2020-01-01T12:00"})  # still in the past
+    assert Quiz.objects.get().item.title == "New"
+    data |= {"due_at": "2090-01-01T12:00"}
+    response = client.post(page, data)
+    if has_attempts:
+        assert "could already see the correct answers" in response.content.decode()
+        assert Quiz.objects.get().due_at.year == 2020
+        assert 'name="answers_warned"' in response.content.decode()
+        client.post(page, data | {"answers_warned": "on"})
+    assert Quiz.objects.get().due_at.year == 2090
 
 
 def test_questions_are_fixed_once_there_are_attempts(as_user, teacher, student, ids):
@@ -420,6 +480,7 @@ def test_questions_are_fixed_once_there_are_attempts(as_user, teacher, student, 
     response = client.post(url("question_delete", *ids, question.pk), follow=True)
     assert "cannot be added or removed" in response.content.decode()
     data = {"text": "x", "option_1": "Oslo", "option_2": "", "option_3": "Rome", "correct": "1"}
+    data["is_fixed"] = "on"
     response = client.post(url("question_edit", *ids, question.pk), data)
     assert "option_2" in response.context["form"].errors
     old = [(option.text, option.is_correct) for option in question.options.all()]
@@ -485,6 +546,17 @@ def test_quizzes_in_the_gradebook_and_total(
         client.get(url("course_grades", course.pk))
 
 
+def test_archiving_does_not_turn_open_quizzes_into_zeros(
+    as_user, admin, teacher, student, course, ids
+):
+    as_user(admin).post(url("course_archive", course.pk))
+    Quiz.objects.update(due_at=timezone.now())  # passes after archiving
+    for user in (student, teacher):
+        assert "No grades yet" in page_of(as_user(user), "course_grades", course.pk)
+    as_user(admin).post(url("course_unarchive", course.pk))
+    assert "0 of 6 " in page_of(as_user(student), "course_grades", course.pk)
+
+
 def test_quiz_without_questions_does_not_count(as_user, teacher, student, course, ids):
     Question.objects.all().delete()
     pass_due_date()
@@ -501,6 +573,21 @@ def test_former_student_with_only_a_quiz_stays_in_the_gradebook(
 
 
 # Denied access
+
+
+@pytest.mark.parametrize("module, page", [(grading_services, "course_grades"), (services, "quiz_take")])
+def test_unenrolled_while_the_page_loads(as_user, monkeypatch, student, ids, module, page):
+    name = "require_view" if page == "course_grades" else "require_student"
+    check = getattr(module, name)
+
+    def check_then_unenrol(*args, **kwargs):
+        result = check(*args, **kwargs)
+        Enrolment.objects.update(is_active=False)
+        return result
+
+    monkeypatch.setattr(module, name, check_then_unenrol)
+    args = ids[:1] if page == "course_grades" else ids
+    assert as_user(student).get(url(page, *args)).status_code == 404
 
 
 def test_only_students_of_the_course_take_a_quiz(as_user, client, admin, teacher, outsider, ids):

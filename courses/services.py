@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, ProtectedError, Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 from identity.models import User
 from identity.policy import require_admin
@@ -106,8 +107,10 @@ def update_course(actor, course_id, **changes):
 def set_course_archived(actor, course_id, *, is_archived):
     require_admin(actor)
     course = get_object_or_404(Course.objects.select_for_update(), pk=course_id)
-    course.is_archived = is_archived
-    course.save(update_fields=["is_archived"])
+    if is_archived != course.is_archived:
+        course.is_archived = is_archived
+        course.archived_at = timezone.now() if is_archived else None
+        course.save(update_fields=["is_archived", "archived_at"])
     return course
 
 

@@ -21,7 +21,14 @@ from courses.policy import require_change, require_manage, require_student, requ
 from courses.rules import STUDENT
 
 from .models import Answer, Attempt, Option, Question, QuestionType, Quiz
-from .rules import can_see_answers, check_can_attempt, check_options, get_result, is_accepted
+from .rules import (
+    can_see_answers,
+    check_can_attempt,
+    check_options,
+    get_result,
+    is_accepted,
+    reopens_with_known_answers,
+)
 
 ANSWER_LENGTH = Answer._meta.get_field("text").max_length
 
@@ -54,6 +61,10 @@ def add_quiz(actor, course_id, *, section_id, title, is_visible, **details):
     return Quiz.objects.create(item=item, **details)
 
 
+class AnswersKnown(ValidationError):
+    """The teacher was not warned yet that students could see the answers."""
+
+
 @transaction.atomic
 def update_quiz(
     actor,
@@ -66,9 +77,23 @@ def update_quiz(
     instructions,
     due_at,
     max_attempts,
+    answers_warned=False,
 ):
+    """`answers_warned` says that the teacher was warned about opening the quiz
+    again after students could see the correct answers."""
     course, _ = require_change(actor, course_id)
     quiz = get_quiz(actor, course_id, item_id)
+    if not answers_warned and reopens_with_known_answers(
+        now=timezone.now(),
+        old_due_at=quiz.due_at,
+        new_due_at=due_at,
+        has_attempts=quiz.has_attempts,
+    ):
+        raise AnswersKnown(
+            "Nothing was saved yet. The due date has passed, so students who took this quiz "
+            "could already see the correct answers. With a later due date, those with "
+            "attempts left can take it again. To change it anyway, save again."
+        )
     content.place_item(
         course, quiz.item, section_id=section_id, title=title, is_visible=is_visible
     )
@@ -236,7 +261,8 @@ def get_quiz_form(actor, course_id, item_id):
 def _open_quiz(actor, course_id, item_id, *, now, lock=False, seen_used=None):
     course, _ = require_student(actor, course_id, lock=lock)
     quiz = get_quiz(actor, course_id, item_id)
-    enrolment = course.enrolments.get(user_id=actor.pk, is_active=True)
+    # Without the lock, the student may have been unenrolled just now.
+    enrolment = get_object_or_404(course.enrolments, user_id=actor.pk, is_active=True)
     used = quiz.attempts.filter(enrolment=enrolment).count()
     if seen_used is not None and seen_used != used:
         raise AlreadyHandedIn("This attempt was already handed in.")
@@ -417,10 +443,16 @@ def get_course_results(quizzes, enrolments):
     }
     results = {}
     for quiz in quizzes:
+        course = quiz.item.section.course
         for enrolment in enrolments:
             key = enrolment.pk, quiz.pk
             points = get_result(
-                best.get(key), max_points=quiz.max_points, due_at=quiz.due_at, now=now
+                best.get(key),
+                max_points=quiz.max_points,
+                due_at=quiz.due_at,
+                now=now,
+                is_archived=course.is_archived,
+                archived_at=course.archived_at,
             )
             if points is not None:
                 results[key] = points

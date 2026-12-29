@@ -48,6 +48,8 @@ def check_can_attempt(*, now, due_at, used, max_attempts, question_count):
 def normalise(text):
     """What counts as the same short answer."""
     text = unicodedata.normalize("NFC", text).translate(SAME_LETTER)
+    # Lower-casing İ can leave its dot behind as a separate, invisible character.
+    text = text.replace("i\u0307", "i")
     return " ".join(text.split()).casefold()
 
 
@@ -55,14 +57,27 @@ def is_accepted(given, accepted):
     return normalise(given) in {normalise(text) for text in accepted}
 
 
-def get_result(best, *, max_points, due_at, now):
-    """The points that a quiz adds to the gradebook, or None if it does not count
-    yet. `best` is the best attempt, or None without any."""
+def get_result(best, *, max_points, due_at, now, is_archived=False, archived_at=None):
+    """The points that a quiz adds to the gradebook, or None if it does not count.
+    `best` is the best attempt, or None without any. A quiz that was not taken
+    counts as 0 after the due date, unless archiving the course closed it earlier."""
     if max_points == 0:
         return None
-    if best is None and now > due_at:
-        return 0
-    return best
+    if best is not None:
+        return best
+    if is_archived and (archived_at is None or archived_at < due_at):
+        return None
+    return 0 if now > due_at else None
+
+
+def reopens_with_known_answers(*, now, old_due_at, new_due_at, has_attempts):
+    """Whether a new due date lets students try again after they could see the
+    correct answers."""
+    return (
+        has_attempts
+        and can_see_answers(now=now, due_at=old_due_at)
+        and not can_see_answers(now=now, due_at=new_due_at)
+    )
 
 
 def can_see_answers(*, now, due_at):

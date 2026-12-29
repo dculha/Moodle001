@@ -166,6 +166,9 @@ def test_only_managers_see_participants(as_user, admin, teacher, student, course
 
 def test_archived_course_is_read_only(as_user, admin, teacher, student, outsider, course):
     as_user(admin).post(url("course_archive", course.pk))
+    archived_at = Course.objects.get().archived_at
+    as_user(admin).post(url("course_archive", course.pk))
+    assert archived_at and Course.objects.get().archived_at == archived_at  # the first time
     for user in (admin, teacher, student):
         assert as_user(user).get(url("course_detail", course.pk)).status_code == 200
     enrolment = enrolment_of(student, course)

@@ -42,6 +42,7 @@ A user can be a teacher in one course and a student in another.
 | ID | Area | Requirement |
 |---|---|---|
 | FR-16 | Quizzes | Multiple choice, true/false and short answer, auto-graded |
+| FR-20 | Communication | Course announcements |
 | FR-26 | Administration | Audit log of grade, role and enrolment changes |
 
 ### Optional
@@ -50,7 +51,6 @@ A user can be a teacher in one course and a student in another.
 |---|---|---|
 | FR-10 | Enrolment | Self-enrolment |
 | FR-19 | Gradebook | Weighted categories |
-| FR-20 | Communication | Course announcements |
 | FR-21 | Communication | Forums |
 | FR-23 | Progress | Activity completion and deadline calendar |
 
@@ -72,6 +72,7 @@ Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private me
 | M7 | Quizzes: building and previewing them |
 | M8 | Quizzes: taking them, automatic scores, and quizzes in the gradebook |
 | M9 | Audit log |
+| M10 | Course announcements |
 
 
 ## Non-functional requirements

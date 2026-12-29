@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "identity",
     "files",
     "courses",
+    "announcements",
     "assignments",
     "quizzes",
     "grading",

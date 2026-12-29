@@ -18,6 +18,7 @@ from django.utils.http import urlsafe_base64_encode
 from helpers import make_user, url
 from playwright.sync_api import sync_playwright
 
+from announcements import services as announcement_services
 from assignments import services as assignment_services
 from courses import content
 from courses.models import Category, Course, Enrolment
@@ -133,6 +134,19 @@ def people():
         )
     grading_services.release_grades(teacher, course.pk, graded)
 
+    announcement = announcement_services.add_announcement(
+        teacher,
+        course.pk,
+        title="Room change",
+        text="We meet in room 5.",
+    ).pk
+    announcement_services.update_announcement(
+        teacher,
+        course.pk,
+        announcement,
+        title="Room-change-with-a-long-title-that-does-not-fit-on-a-narrow-screen",
+        text="# Heading\n\nWe meet in **room 6**.\n\n[Map](https://example.com)",
+    )
     quiz, closed_quiz, unused_quiz = [
         quiz_services.add_quiz(
             teacher,
@@ -170,6 +184,8 @@ def people():
         url("quiz_detail", course.pk, closed_quiz),
         url("attempt_detail", course.pk, quiz, attempt),
         url("attempt_detail", course.pk, closed_quiz, closed_attempt),
+        url("announcement_list", course.pk),
+        url("announcement_detail", course.pk, announcement),
         "/nothing-here/",
     ]
     return {
@@ -205,6 +221,9 @@ def people():
             url("grade", course.pk, late_work, sam.pk),
             url("grade_remove", course.pk, graded, sam.pk),
             url("course_log", course.pk),
+            url("announcement_create", course.pk),
+            url("announcement_edit", course.pk, announcement),
+            url("announcement_delete", course.pk, announcement),
             url("quiz_create", course.pk, section.pk),
             url("quiz_edit", course.pk, quiz),
             url("quiz_preview", course.pk, quiz),

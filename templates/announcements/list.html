@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Announcements – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+<p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="mb-0">Announcements</h1>
+  {% if access.can_change %}<a class="btn btn-primary" href="{% url 'announcement_create' course.pk %}">Post announcement</a>{% endif %}
+</div>
+{% for row in rows %}
+{% with announcement=row.announcement %}
+<article class="border rounded p-3 mb-3 text-break" aria-labelledby="announcement-{{ announcement.pk }}">
+  <h2 class="h4" id="announcement-{{ announcement.pk }}">{{ announcement.title }}</h2>
+  <p class="text-body-secondary">{% include "announcements/meta.html" %}</p>
+  {{ row.text }}
+  {% include "announcements/buttons.html" %}
+</article>
+{% endwith %}
+{% empty %}
+<p>There are no announcements yet.</p>
+{% endfor %}
+{% include "includes/pagination.html" %}
+{% endblock %}

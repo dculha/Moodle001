@@ -14,6 +14,7 @@ Each module is a Django app.
 | **Identity** | User, sign-in, password reset | Audit |
 | **Files** | StoredFile, upload checks, storage | None |
 | **Courses** | Category, Course, Enrolment, Section, CourseItem | Identity, Files, Audit |
+| **Announcements** | Announcement | Courses |
 | **Assignments** | Assignment, Submission | Courses, Files, Audit |
 | **Quizzes** | Quiz, Question, Option, Attempt, Answer | Courses, Audit |
 | **Grading** | Grade, release, course totals | Courses, Assignments, Quizzes, Audit |
@@ -22,6 +23,7 @@ Dependencies go one way only. Where a module needs an answer from one built on t
 
 - Courses asks "does this enrolment have work?" before changing a role, and which pages handle assignment and quiz items. Assignments and Quizzes answer.
 - Courses shows links on the course page for modules above it. Grading adds "Grades".
+- Courses leaves room for panels on the course page and the dashboard. Announcements fills both.
 - Assignments asks "is this graded?" before accepting work, whether a new maximum grade is allowed, and for the grades to show on its pages. Grading answers.
 
 ## Layers within a module

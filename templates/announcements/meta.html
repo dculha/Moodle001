@@ -1,0 +1,1 @@
+{{ announcement.author.name }}, {{ announcement.created_at|date:"j F Y, H:i" }}{% if announcement.edited_at %} · Edited {{ announcement.edited_at|date:"j F Y, H:i" }}{% endif %}

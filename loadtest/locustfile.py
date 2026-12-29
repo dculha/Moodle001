@@ -77,7 +77,11 @@ class Student(Person):
 
     @task(3)
     def open_dashboard(self):
-        self.open("/dashboard/", "Your courses", name="Dashboard")
+        self.open("/dashboard/", "Recent announcements", name="Dashboard")
+
+    @task(2)
+    def read_announcements(self):
+        self.open(f"{self.course}announcements/", "Some <strong>news", name="Announcements")
 
     @task(5)
     def read_assignment(self):
@@ -160,6 +164,19 @@ class Teacher(Person):
         item = re.search(r'href="(/courses/\d+/items/\d+/)">Open quiz<', page)[1]
         address = item.replace("/items/", "/quizzes/")
         self.open(address, "Best score", name="Quiz results, 100 students")
+
+    @task(1)
+    def post_announcement(self):
+        address = f"{self.course}announcements/new/"
+        form = self.open(address, "Post announcement", name="Announcement form")
+        self.wait()
+        self.send(
+            address,
+            form,
+            {"title": "News", "text": "Some **news** to read."},
+            expected="was posted",
+            name="Posting an announcement",
+        )
 
     @task(1)
     def view_log(self):

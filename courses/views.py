@@ -15,7 +15,7 @@ from .forms import (
     NewCourseForm,
     TeacherCourseForm,
 )
-from .hooks import course_links
+from .hooks import course_links, course_panels, dashboard_panels
 from .models import Category, ItemType, Role
 from .policy import require_manage, require_view
 
@@ -26,7 +26,11 @@ MAX_SEARCH_RESULTS = 20
 @require_GET
 def dashboard(request):
     enrolments = services.list_own_enrolments(request.user)
-    return render(request, "dashboard.html", {"enrolments": enrolments})
+    panels = [
+        {"template": panel.template, "entries": panel.get_entries(request.user)}
+        for panel in dashboard_panels
+    ]
+    return render(request, "dashboard.html", {"enrolments": enrolments, "panels": panels})
 
 
 # Categories
@@ -112,6 +116,13 @@ def course_detail(request, course_id):
         "sections": content.list_sections(request.user, course_id),
         "item_types": ItemType.choices,
         "course_links": course_links,
+        "panels": [
+            {
+                "template": panel.template,
+                "entries": panel.get_entries(request.user, course_id),
+            }
+            for panel in course_panels
+        ],
     }
     if access.can_manage:
         context["participants"] = [

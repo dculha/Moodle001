@@ -21,6 +21,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
 from django.db import connection  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
+from announcements.models import Announcement  # noqa: E402
 from assignments.models import Assignment, Submission  # noqa: E402
 from audit import services as audit  # noqa: E402
 from audit.models import Action, Entry  # noqa: E402
@@ -39,6 +40,7 @@ LARGE_COURSE_STUDENTS, SMALL_COURSE_STUDENTS = 100, 60
 ASSIGNMENTS = 15
 GRADED, WAITING = 9, 3  # the other assignments are still open for work
 QUIZZES, QUESTIONS = 3, 10  # the last quiz is still open
+ANNOUNCEMENTS = 30
 
 
 def main():
@@ -150,6 +152,16 @@ def main():
                     for action in (Action.GRADE_GIVEN, Action.GRADE_RELEASED)
                     for grade in grades
                 )
+        Announcement.objects.bulk_create(
+            Announcement(
+                course=course,
+                author=teachers[number],
+                title=f"News {index}",
+                text="Some **news** to read.\n\n" * 5,
+                created_at=now - timedelta(days=index),
+            )
+            for index in range(ANNOUNCEMENTS)
+        )
         for index in range(QUIZZES):
             add_quiz(admin, course, sections[index], enrolments, now, is_open=index == QUIZZES - 1)
     with connection.cursor() as cursor:

@@ -18,4 +18,5 @@
 {% else %}
 <p>You have no courses yet.</p>
 {% endif %}
+{% for panel in panels %}{% include panel.template with entries=panel.entries %}{% endfor %}
 {% endblock %}

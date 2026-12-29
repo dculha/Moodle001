@@ -15,6 +15,7 @@
 | UC-11 | Take a quiz | Student | Must be enrolled; the attempt limit and due date hold, also for simultaneous attempts; the score appears at once |
 | UC-12 | View quiz results | Student, teacher | Students see only their own attempts; teachers see everyone's; scores appear in the gradebook and the course total |
 | UC-13 | View the log | Admin, teacher | Every listed change appears with who, when, whom, before and after; refused changes do not; admins see everything, teachers their own courses, students nothing |
+| UC-14 | Announce news | Teacher, student | Teachers and admins post, edit and delete; everyone who can open the course reads them there and, while recent, on the dashboard; nobody else learns of them |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -67,3 +68,6 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 45. **Log entries:** saved together with the change or not at all. Saving without changing anything adds none. The site cannot edit or delete them, and they are kept forever.
 46. **Names in the log:** people, courses and assignments keep the names they had at the time. For feedback, the log says only that it changed. Because users can change their own name, the log also shows each person's present email address, which only admins can change. Teachers see “Administrator” instead for an admin who is not in their course.
 47. **Who sees the log:** admins see everything. Teachers see the log of their own courses, also when archived. Students see none.
+48. **Announcements:** visible at once to everyone who can open the course, with the author's name and the time. They stay if the author leaves. Students cannot post or reply.
+49. **Changing announcements:** any teacher of the course or admin can edit and delete them, after a confirmation. An edited one shows when it was edited, and keeps its author and place. Not possible in archived courses.
+50. **Where announcements appear:** the latest 3 on the course page, and the latest 5 of the past 14 days on the dashboard, for the user's courses that are not archived. No emails are sent.

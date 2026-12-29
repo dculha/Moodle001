@@ -19,6 +19,7 @@
   {% endif %}
 </div>
 {% endif %}
+{% for panel in panels %}{% include panel.template with entries=panel.entries %}{% endfor %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
   <h2 class="mb-0">Content</h2>
   {% if access.can_change %}<a class="btn btn-primary" href="{% url 'section_create' course.pk %}">Add section</a>{% endif %}

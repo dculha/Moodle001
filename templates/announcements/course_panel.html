@@ -1,0 +1,19 @@
+<section class="mb-4" aria-labelledby="announcements-title">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h2 class="mb-0" id="announcements-title">Announcements</h2>
+    {% if access.can_change %}<a class="btn btn-primary" href="{% url 'announcement_create' course.pk %}">Post announcement</a>{% endif %}
+  </div>
+  {% if entries %}
+  <ul class="list-group mb-2">
+    {% for announcement in entries %}
+    <li class="list-group-item text-break">
+      <a href="{% url 'announcement_detail' course.pk announcement.pk %}">{{ announcement.title }}</a>
+      <div class="text-body-secondary">{% include "announcements/meta.html" %}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  <a href="{% url 'announcement_list' course.pk %}">All announcements</a>
+  {% else %}
+  <p>There are no announcements yet.</p>
+  {% endif %}
+</section>

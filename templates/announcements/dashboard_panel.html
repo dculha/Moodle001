@@ -1,0 +1,11 @@
+{% if entries %}
+<h2 class="mt-4">Recent announcements</h2>
+<ul class="list-group">
+  {% for announcement in entries %}
+  <li class="list-group-item text-break">
+    <a href="{% url 'announcement_detail' announcement.course_id announcement.pk %}">{{ announcement.title }}</a>
+    <div class="text-body-secondary">{{ announcement.course.title }} · {% include "announcements/meta.html" %}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

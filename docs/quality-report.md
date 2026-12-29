@@ -1,6 +1,6 @@
 # Quality report
 
-Measured on 29 December 2026, at the end of M6. Performance was measured again at the end of M9, with quizzes and the log.
+Measured on 29 December 2026, at the end of M6. Performance was measured again at the end of M10, with quizzes, the log and announcements.
 
 | ID | Target | Result |
 |---|---|---|
@@ -14,21 +14,22 @@ Measured on 29 December 2026, at the end of M6. Performance was measured again a
 
 ## Performance (NFR-1)
 
-`loadtest/run.py` starts the site with Gunicorn, without debug mode, and lets Locust act as 50 people for one minute: 44 students, 5 teachers and an admin. All sign in during the first 5 seconds, then wait 1 to 5 seconds between clicks. The database holds 500 users, 20 courses, 13,368 submissions, 10,053 grades, 7,440 quiz attempts and 20,106 log entries. Every student and teacher works in the same course, which has 100 students, 15 assignments and 3 quizzes of 10 questions.
+`loadtest/run.py` starts the site with Gunicorn, without debug mode, and lets Locust act as 50 people for one minute: 44 students, 5 teachers and an admin. All sign in during the first 5 seconds, then wait 1 to 5 seconds between clicks. The database holds 500 users, 20 courses, 13,368 submissions, 10,053 grades, 7,440 quiz attempts, 20,106 log entries and 600 announcements. Every student and teacher works in the same course, which has 100 students, 15 assignments and 3 quizzes of 10 questions.
 
 | Page | Requests | Average | 95% within |
 |---|---|---|---|
-| Signing in | 50 | 154 ms | 170 ms |
-| Saving a grade | 23 | 85 ms | 100 ms |
-| Submitting a 0.5 MB file | 60 | 81 ms | 110 ms |
-| Gradebook with 100 students | 8 | 79 ms | 93 ms |
-| Log of all changes | 4 | 68 ms | 75 ms |
-| Handing in a quiz | 51 | 63 ms | 80 ms |
-| Assignment page (student) | 129 | 54 ms | 70 ms |
-| Course page | 414 | 27 ms | 43 ms |
-| **All requests** | **1,309** | **39 ms** | **96 ms** |
+| Signing in | 50 | 162 ms | 180 ms |
+| Gradebook with 100 students | 9 | 88 ms | 97 ms |
+| Saving a grade | 15 | 87 ms | 110 ms |
+| Submitting a 0.5 MB file | 53 | 82 ms | 100 ms |
+| Log of all changes | 11 | 69 ms | 79 ms |
+| Handing in a quiz | 60 | 67 ms | 91 ms |
+| Assignment page (student) | 110 | 56 ms | 74 ms |
+| Course page | 371 | 30 ms | 47 ms |
+| Dashboard | 78 | 23 ms | 30 ms |
+| **All requests** | **1,307** | **41 ms** | **96 ms** |
 
-No request failed, and the slowest took 176 ms. No page needed to be made faster.
+No request failed, and the slowest took 182 ms. No page needed to be made faster.
 
 An earlier run in M8 was just as fast, but 2 of its 1,310 requests were lost. Gunicorn closed idle connections after 2 seconds, and a click at that moment got no answer. With clicks timed at that moment, 36 of 1,502 were lost, and none after the time was set to 75 seconds in `gunicorn.conf.py`.
 

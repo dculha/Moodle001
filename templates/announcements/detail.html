@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ announcement.title }} – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+<p class="d-flex flex-wrap column-gap-3"><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a> <a href="{% url 'announcement_list' course.pk %}">All announcements</a></p>
+<div class="text-break">
+  <h1>{{ announcement.title }}</h1>
+  <p class="text-body-secondary">{% include "announcements/meta.html" %}</p>
+  {{ text }}
+</div>
+{% include "announcements/buttons.html" %}
+{% endblock %}

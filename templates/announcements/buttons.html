@@ -1,0 +1,6 @@
+{% if access.can_change %}
+<div class="d-flex flex-wrap gap-2">
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'announcement_edit' course.pk announcement.pk %}">Edit<span class="visually-hidden"> {{ announcement.title }}</span></a>
+  <a class="btn btn-sm btn-outline-danger" href="{% url 'announcement_delete' course.pk announcement.pk %}">Delete<span class="visually-hidden"> {{ announcement.title }}</span></a>
+</div>
+{% endif %}

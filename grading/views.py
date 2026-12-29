@@ -1,0 +1,91 @@
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_GET, require_http_methods
+
+from courses.policy import require_manage, require_view
+
+from . import services
+from .forms import GradeForm
+
+
+@require_GET
+def course_grades(request, course_id):
+    """The whole gradebook for those who manage the course, own grades for students."""
+    course, access = require_view(request.user, course_id)
+    if access.can_manage:
+        context = services.get_gradebook(request.user, course_id)
+        template = "grading/gradebook.html"
+    else:
+        context = services.get_own_grades(request.user, course_id)
+        template = "grading/own_grades.html"
+    return render(request, template, {"course": course, **context})
+
+
+@require_http_methods(["GET", "POST"])
+def grade(request, course_id, item_id, enrolment_id):
+    ids = course_id, item_id, enrolment_id
+    course, access = require_manage(request.user, course_id)
+    work = services.get_student_work(request.user, *ids)
+    initial = {}
+    if work.grade:
+        initial = {"points": work.grade.points, "feedback": work.grade.feedback}
+    form = GradeForm(
+        request.POST or None, initial=initial, max_points=work.assignment.max_points
+    )
+    # After an unrelated mistake this stays what the teacher first saw, so work
+    # that changed in the meantime is still noticed.
+    seen_version = request.POST.get("seen_version") if form.is_bound else work.version
+    if form.is_valid():
+        try:
+            saved = services.save_grade(
+                request.user, *ids, seen_version=seen_version, **form.cleaned_data
+            )
+        except ValidationError as error:
+            form.add_error(None, error)
+            if isinstance(error, services.WorkChanged):
+                work = services.get_student_work(request.user, *ids)
+                seen_version = work.version
+        else:
+            note = "" if saved.released_at else " Students cannot see it until you release it."
+            messages.success(request, f"The grade of {work.enrolment.user.name} was saved.{note}")
+            return redirect("assignment_detail", course_id, item_id)
+    context = {
+        "course": course,
+        "access": access,
+        "work": work,
+        "form": form,
+        "seen_version": seen_version,
+    }
+    return render(request, "grading/grade.html", context)
+
+
+@require_http_methods(["GET", "POST"])
+def grade_remove(request, course_id, item_id, enrolment_id):
+    ids = course_id, item_id, enrolment_id
+    work = services.get_student_work(request.user, *ids)
+    if work.grade is None:
+        raise Http404("There is no grade.")
+    if request.method == "POST":
+        try:
+            services.remove_grade(request.user, *ids)
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            messages.success(request, f"The grade of {work.enrolment.user.name} was removed.")
+        return redirect("grade", *ids)
+    return render(request, "grading/grade_remove.html", {"work": work, "course_id": course_id})
+
+
+@require_http_methods(["GET", "POST"])
+def release_grades(request, course_id, item_id):
+    if request.method == "POST":
+        try:
+            count = services.release_grades(request.user, course_id, item_id)
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            plural = "grade was" if count == 1 else "grades were"
+            messages.success(request, f"{count} {plural} released.")
+    return redirect("assignment_detail", course_id, item_id)

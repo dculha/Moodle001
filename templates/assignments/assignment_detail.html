@@ -17,6 +17,11 @@
 {% if is_student %}
 <h2>Your work</h2>
 {% if submission %}{% include "includes/submission.html" %}{% else %}<p>You have not submitted anything yet.</p>{% endif %}
+{% if grade %}
+<h2>Your grade</h2>
+<p><strong>{{ grade.points|floatformat:-2 }} of {{ assignment.max_points }}</strong></p>
+{% if grade.feedback %}<div class="border rounded p-3 mb-3 text-break">{{ grade.feedback|linebreaks }}</div>{% endif %}
+{% endif %}
 {% if closed_reason %}
 <p>{{ closed_reason }}</p>
 {% else %}
@@ -25,10 +30,16 @@
 {% endif %}
 {% if access.can_manage %}
 <h2>Student work</h2>
+{% if unreleased and access.can_change %}
+<form class="mb-3" method="post" action="{% url grading.release_page course.pk item.pk %}">
+  {% csrf_token %}<button class="btn btn-primary">Release {{ unreleased }} grade{{ unreleased|pluralize }}</button>
+  <div class="form-text">Students see their points and feedback only after you release them.</div>
+</form>
+{% endif %}
 {% if rows %}
 <div class="table-responsive">
   <table class="table align-middle">
-    <thead><tr><th scope="col">Student</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Work</th></tr></thead>
+    <thead><tr><th scope="col">Student</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Grade</th><th scope="col">Work</th></tr></thead>
     <tbody>
       {% for row in rows %}
       <tr>
@@ -36,10 +47,11 @@
         <td>{{ row.status }}</td>
         <td>{% if row.submission %}{{ row.submission.submitted_at|date:"j F Y, H:i" }}{% endif %}</td>
         <td>
-          {% if row.submission %}
-          <a href="{% url 'submission_detail' course.pk item.pk row.submission.pk %}">Open<span class="visually-hidden"> the work of {{ row.enrolment.user.name }}</span></a>
+          {% if row.grade %}{{ row.grade.points|floatformat:-2 }}{% if not row.grade.released_at %} <span class="badge text-bg-warning">Not released</span>{% endif %}{% endif %}
+        </td>
+        <td>
+          <a href="{% url grading.grade_page course.pk item.pk row.enrolment.pk %}">{% if not access.can_change %}Open{% elif row.grade %}Change grade{% else %}Grade{% endif %}<span class="visually-hidden">: {{ row.enrolment.user.name }}</span></a>
           {% if row.submission.file %}<span class="text-body-secondary">with a file</span>{% endif %}
-          {% endif %}
         </td>
       </tr>
       {% endfor %}

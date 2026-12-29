@@ -14,6 +14,7 @@ from files.services import download
 
 from . import services
 from .forms import AssignmentForm, SubmissionForm
+from .hooks import grading
 from .rules import is_late
 
 
@@ -81,9 +82,17 @@ def assignment_detail(request, course_id, item_id):
         "instructions": render_markdown(assignment.instructions),
     }
     if access.can_manage:
-        context["rows"] = services.list_student_work(request.user, course_id, item_id)
+        rows = services.list_student_work(request.user, course_id, item_id)
+        context |= {
+            "rows": rows,
+            "grading": grading,
+            "unreleased": sum(
+                1 for row in rows if row["grade"] and not row["grade"].released_at
+            ),
+        }
     if access.role == STUDENT:
         context["is_student"] = True
+        context["grade"] = grading.get_own_grade(request.user, assignment)
         context["submission"] = services.get_own_submission(request.user, course_id, item_id)
         try:
             services.check_submission_allowed(request.user, course_id, item_id)

@@ -5,6 +5,9 @@
 <p class="text-body-secondary">{{ course.code }} · {{ course.category.name }} {% include "includes/course_badges.html" %}</p>
 {% if course.is_archived %}<p>This course is archived and read-only.</p>{% endif %}
 {{ course.description|linebreaks }}
+{% if course_links %}
+<p class="d-flex flex-wrap gap-2">{% for label, page in course_links.items %}<a class="btn btn-outline-primary" href="{% url page course.pk %}">{{ label }}</a>{% endfor %}</p>
+{% endif %}
 {% if access.can_manage %}
 <div class="d-flex flex-wrap gap-2 mb-4">
   {% if access.can_change %}<a class="btn btn-outline-primary" href="{% url 'course_edit' course.pk %}">Edit course</a>{% endif %}

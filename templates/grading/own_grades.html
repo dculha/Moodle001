@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Your grades – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+<p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>
+<h1>Your grades</h1>
+{% if rows %}
+<p><strong>Course total:</strong> {% include "grading/total.html" %}</p>
+<p>The total counts graded assignments only.</p>
+<div class="table-responsive">
+  <table class="table">
+    <thead><tr><th scope="col">Assignment</th><th scope="col">Points</th><th scope="col">Feedback</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <th scope="row"><a href="{% url 'assignment_detail' course.pk row.assignment.item_id %}">{{ row.assignment.item.title }}</a></th>
+        <td>{% if row.grade %}{{ row.grade.points|floatformat:-2 }} of {{ row.assignment.max_points }}{% else %}No grade yet{% endif %}</td>
+        <td class="text-break">{{ row.grade.feedback|linebreaksbr }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>There are no assignments yet.</p>
+{% endif %}
+{% endblock %}

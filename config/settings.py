@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "files",
     "courses",
     "assignments",
+    "grading",
 ]
 
 MIDDLEWARE = [

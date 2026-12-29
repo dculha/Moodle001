@@ -124,7 +124,7 @@ def delete_item(actor, course_id, item_id):
         item.delete()
     except ProtectedError:
         raise ValidationError(
-            "Students have submitted work for this item, so it cannot be deleted. "
+            "This item has student work or grades, so it cannot be deleted. "
             "You can hide it instead."
         ) from None
     if item.file:

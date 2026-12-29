@@ -31,7 +31,7 @@
 3. An item is visible to students only if its course, section and the item itself are all visible.
 4. Points are between 0 and the assignment's maximum.
 5. Once a grade exists, the student cannot submit or replace work for that assignment.
-6. Course totals are calculated from released grades, not stored.
+6. Course totals are calculated from the released grades of visible assignments, not stored.
 7. A file item has exactly one stored file; other items have none.
 8. A submission has text, a file or both.
 

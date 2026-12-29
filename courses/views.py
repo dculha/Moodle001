@@ -15,6 +15,7 @@ from .forms import (
     NewCourseForm,
     TeacherCourseForm,
 )
+from .hooks import course_links
 from .models import Category, ItemType, Role
 from .policy import require_manage, require_view
 
@@ -110,6 +111,7 @@ def course_detail(request, course_id):
         "access": access,
         "sections": content.list_sections(request.user, course_id),
         "item_types": ItemType.choices,
+        "course_links": course_links,
     }
     if access.can_manage:
         context["participants"] = [

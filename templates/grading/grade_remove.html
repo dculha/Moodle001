@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Remove the grade of {{ work.enrolment.user.name }} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-8">
+  <h1>Remove the grade of {{ work.enrolment.user.name }}?</h1>
+  <p>The points and feedback for {{ work.assignment.item.title }} are deleted. This cannot be undone.{% if work.grade.released_at %} The student has already been able to see them.{% endif %}</p>
+  <p>The student can then hand in or replace work again, if the due date and late setting allow it.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-danger">Remove grade</button>
+    <a class="btn btn-link" href="{% url 'grade' course_id work.assignment.item_id work.enrolment.pk %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

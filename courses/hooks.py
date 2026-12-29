@@ -22,6 +22,10 @@ class AnyCheck:
 # has_work(enrolment): does this enrolment have submissions or grades?
 has_work = AnyCheck()
 
+# Links on the course page, for everyone who can open it: label to URL name.
+# The URL takes a course.
+course_links = {}
+
 
 @dataclass(frozen=True)
 class ItemPages:

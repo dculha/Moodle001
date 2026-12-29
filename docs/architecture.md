@@ -19,7 +19,8 @@ Each module is a Django app.
 Dependencies go one way only. Where a module needs an answer from one built on top of it, it defines a small hook in `hooks.py` that the other fills in at startup:
 
 - Courses asks "does this enrolment have work?" before changing a role, and which pages handle assignment items. Assignments answers.
-- Assignments asks "is this graded?" before accepting work. Grading will answer in M5.
+- Courses shows links on the course page for modules above it. Grading adds "Grades".
+- Assignments asks "is this graded?" before accepting work, whether a new maximum grade is allowed, and for the grades to show on its pages. Grading answers.
 
 ## Layers within a module
 
@@ -44,7 +45,7 @@ Django models mix data and database code, so rules are kept in separate plain fu
 
 Accepted for now:
 
-- **Simultaneous edits:** if two people edit the same user, course, section or item at once, the last save wins, which can restore a role or visibility setting the other just changed. Unlikely with few editors; fixing it needs a check that the record has not changed since the form was opened.
+- **Simultaneous edits:** if two people edit the same user, course, section, item or grade at once, the last save wins, which can restore a role or visibility setting the other just changed. Unlikely with few editors; fixing it needs a check that the record has not changed since the form was opened.
 - **Password reset timing:** the page text never reveals whether an account exists, but sending the email makes the response slower when one does. Fixing it needs background email sending.
 - **Upload size:** the 20 MB limit is checked after the whole file has arrived. When deploying, also set a request size limit in the web server.
 - **Virus scanning:** uploads are not scanned.

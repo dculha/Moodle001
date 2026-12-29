@@ -200,7 +200,7 @@ def change_role(actor, course_id, enrolment_id, *, role):
 def _check_role_change(enrolment, role):
     if role != enrolment.role and has_work(enrolment):
         raise ValidationError(
-            f"{enrolment.user.name} has submitted work in this course, so their role "
+            f"{enrolment.user.name} has work or grades in this course, so their role "
             "cannot be changed."
         )
 

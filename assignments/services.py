@@ -13,7 +13,7 @@ from courses.policy import require_change, require_manage, require_student, requ
 from courses.rules import STUDENT
 from files.services import delete_file, file_transaction
 
-from .hooks import is_graded
+from .hooks import grading, is_graded
 from .models import Assignment, Submission
 from .rules import check_can_submit, check_late_warning, get_status
 
@@ -53,9 +53,9 @@ def update_assignment(
     max_points,
     accepts_late,
 ):
-    # M5: refuse a maximum below points already given.
     course, _ = require_change(actor, course_id)
     assignment = get_assignment(actor, course_id, item_id)
+    grading.check_max_points(assignment, max_points)
     content.place_item(
         course, assignment.item, section_id=section_id, title=title, is_visible=is_visible
     )
@@ -135,16 +135,17 @@ def submit(
 
 
 def list_student_work(actor, course_id, item_id):
-    """One row for each student, and for each former student who submitted."""
+    """One row for each student, and for each former student with work or a grade."""
     course, _ = require_manage(actor, course_id)
     assignment = get_assignment(actor, course_id, item_id)
     submissions = {
         submission.enrolment_id: submission
         for submission in assignment.submissions.select_related("file")
     }
+    grades = grading.get_grades(assignment)
     enrolments = (
         course.enrolments.filter(role=STUDENT)
-        .filter(Q(is_active=True) | Q(pk__in=submissions))
+        .filter(Q(is_active=True) | Q(pk__in=submissions) | Q(pk__in=grades))
         .select_related("user")
         .order_by("user__name", "pk")
     )
@@ -157,6 +158,7 @@ def list_student_work(actor, course_id, item_id):
             {
                 "enrolment": enrolment,
                 "submission": submission,
+                "grade": grades.get(enrolment.pk),
                 "status": get_status(submitted_at, assignment.due_at, now),
             }
         )

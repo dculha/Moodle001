@@ -26,7 +26,7 @@
 10. **Editing a course:** teachers change the description and visibility; only admins change the code, title and category, or archive it.
 11. **Archived courses:** read-only for everyone until an admin unarchives them. Students can still open them if they are visible.
 12. **Finding users to enrol:** teachers enter a student's exact email address, so they cannot browse all users; admins search by name or email.
-13. **Changing roles:** only an admin can change a role in a course, including enrolling a former teacher as a student. Not possible once the student has submitted work.
+13. **Changing roles:** only an admin can change a role in a course, including enrolling a former teacher as a student. Not possible once the student has submitted work or been graded.
 14. **Courses without a teacher:** allowed, because admins create courses before assigning anyone.
 15. **Categories:** names are unique, and a category that contains courses cannot be deleted.
 16. **Uploads:** up to 20 MB each: PDF, Word, PowerPoint, Excel, OpenDocument, TXT, CSV, PNG, JPG and ZIP. The contents must match the extension. HTML and SVG are refused because they can carry scripts.
@@ -38,5 +38,12 @@
 22. **What a student submits:** text, one file or both. When replacing work, the earlier file is kept unless the student chooses a new one or removes it.
 23. **Due dates:** every assignment has one. All dates are shown and entered in one time zone, Europe/Istanbul by default.
 24. **Late work:** judged by the current due date, so an extension clears late marks. Replacing on-time work after the due date makes it late, and the student is warned first. If the due date passes while the form is open, nothing is saved until the student has seen the warning and submits again.
-25. **Deleting an assignment:** not possible once a student has submitted work. It can be hidden instead.
-26. **Unenrolled students:** teachers still see their work, labelled "Unenrolled".
+25. **Deleting an assignment:** not possible once a student has submitted work or been graded. It can be hidden instead.
+26. **Unenrolled students:** teachers still see and can grade their work, labelled "Unenrolled".
+27. **Points:** up to two decimals, entered with a point or a comma.
+28. **Releasing grades:** one button per assignment releases every grade given so far. Grades given later stay hidden until it is pressed again. Changes to a released grade show immediately.
+29. **Before release:** a student who tries to replace graded work is told that it has been graded, but not the points or feedback.
+30. **Removing a grade:** possible after a confirmation. The student can then hand in work again, if the due date and late setting allow it.
+31. **Work replaced during grading:** if the student hands in work after the teacher opened the grading page, nothing is saved and the teacher is shown the new work.
+32. **What counts in the total:** released grades of visible assignments, for students and teachers alike. Ungraded work does not count, so teachers enter 0 for missing work.
+33. **Changing the maximum grade:** it cannot go below the highest points already given. Changing it changes the percentages.

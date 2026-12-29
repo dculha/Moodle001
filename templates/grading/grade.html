@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Grade {{ work.enrolment.user.name }} – {{ work.assignment.item.title }} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-8">
+  <p><a href="{% url 'assignment_detail' course.pk work.assignment.item_id %}">Back to {{ work.assignment.item.title }}</a></p>
+  <h1>{{ work.enrolment.user.name }}</h1>
+  {% if not work.enrolment.is_active %}<p><span class="badge text-bg-secondary">Unenrolled</span></p>{% endif %}
+  {% if not access.can_change %}{% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}{% endif %}
+  <h2>Work</h2>
+  {% if work.submission %}{% include "includes/submission.html" with submission=work.submission %}{% else %}<p>Nothing was submitted.</p>{% endif %}
+  <h2>Grade</h2>
+  {% if work.grade %}
+  <p>
+    {{ work.grade.points|floatformat:-2 }} of {{ work.assignment.max_points }}, given by {{ work.grade.grader.name }} on {{ work.grade.graded_at|date:"j F Y, H:i" }}.
+    {% if work.grade.released_at %}Released, so changes show to the student immediately.{% else %}<span class="badge text-bg-warning">Not released</span>{% endif %}
+  </p>
+  {% elif not access.can_change %}
+  <p>No grade was given.</p>
+  {% endif %}
+  {% if access.can_change %}
+  {% if not work.grade %}<p>Once there is a grade, the student can no longer change their work.</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="seen_version" value="{{ seen_version|default_if_none:'' }}">
+    {% include "includes/form_fields.html" %}
+    <button class="btn btn-primary">Save grade</button>
+    {% if work.grade %}<a class="btn btn-outline-danger" href="{% url 'grade_remove' course.pk work.assignment.item_id work.enrolment.pk %}">Remove grade</a>{% endif %}
+  </form>
+  {% elif work.grade.feedback %}
+  <h3>Feedback</h3>
+  <div class="border rounded p-3 mb-3 text-break">{{ work.grade.feedback|linebreaks }}</div>
+  {% endif %}
+</div>
+{% endblock %}

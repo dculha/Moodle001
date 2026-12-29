@@ -1,12 +1,12 @@
 """Two admins acting on the same category at the same moment, on real connections."""
 
 import threading
-import time
 
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.http import Http404
+from helpers import wait_until_blocked
 
 from courses import services
 from courses.models import Category, Course
@@ -23,22 +23,6 @@ def admin():
 @pytest.fixture
 def arts():
     return Category.objects.create(name="Arts")
-
-
-def wait_until_blocked(thread):
-    deadline = time.monotonic() + 5
-    while time.monotonic() < deadline and thread.is_alive():
-        with connection.cursor() as cursor:
-            # Otherwise PostgreSQL repeats its first answer within a transaction.
-            cursor.execute("select pg_stat_clear_snapshot()")
-            cursor.execute(
-                "select 1 from pg_stat_activity"
-                " where datname = current_database() and wait_event_type = 'Lock'"
-            )
-            if cursor.fetchone():
-                return
-        time.sleep(0.01)
-    pytest.fail("The action did not wait for the deletion.")
 
 
 def error_while_deleting(category, action):

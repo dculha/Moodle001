@@ -36,6 +36,13 @@ Django models mix data and database code, so rules are kept in separate plain fu
 | Server-rendered pages, no separate frontend or API | Avoids building and testing two applications |
 | Django's built-in admin is not installed; if added later, it is a developer tool only | It would bypass our permission checks and rules |
 
+## Known limitations
+
+Accepted for now, found in the M1 review:
+
+- **Simultaneous admin edits:** if two admins edit the same user at once, the last save wins, which can restore a role the other just removed. Unlikely with few admins; fixing it needs a check that the record has not changed since the form was opened.
+- **Password reset timing:** the page text never reveals whether an account exists, but sending the email makes the response slower when one does. Fixing it needs background email sending.
+
 ## Technology
 
 | Need | Choice |

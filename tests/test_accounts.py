@@ -9,6 +9,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 
 from identity import services
+from identity.forms import PasswordChangeForm, SetPasswordForm
 from identity.rules import check_own_admin_access
 
 User = get_user_model()
@@ -119,6 +120,38 @@ def test_change_password_requires_the_old_one(client, ada):
     assert ada.check_password(NEW_PASSWORD)
 
 
+def test_sign_out_after_the_session_ended(client, db):
+    assert client.post(reverse("logout")).url == reverse("login")
+
+
+def test_suspended_user_cannot_use_a_password_link(client, ada, mailoutbox):
+    client.post(reverse("password_reset"), {"email": ada.email})
+    form_url = client.get(link_in(mailoutbox[0])).url
+    User.objects.filter(pk=ada.pk).update(is_active=False)
+    assert "no longer works" in client.get(link_in(mailoutbox[0])).content.decode()
+    client.post(form_url, {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD})
+    ada.refresh_from_db()
+    assert ada.check_password(PASSWORD)
+
+
+@pytest.mark.parametrize("form_class", [SetPasswordForm, PasswordChangeForm])
+def test_saving_a_password_keeps_simultaneous_admin_changes(ada, form_class):
+    User.objects.filter(pk=ada.pk).update(is_active=False, email="new@example.com")
+    data = {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD}
+    form = form_class(ada, {"old_password": PASSWORD, **data})  # ada is a stale copy
+    assert form.is_valid()
+    form.save()
+    ada.refresh_from_db()
+    assert ada.check_password(NEW_PASSWORD)
+    assert (ada.is_active, ada.email) == (False, "new@example.com")
+
+
+def test_password_cannot_be_the_users_name(db):
+    user = User.objects.create_user("bart@example.com", "Bartholomew Smith")
+    data = dict.fromkeys(("new_password1", "new_password2"), "Bartholomew Smith")
+    assert not SetPasswordForm(user, data).is_valid()
+
+
 # UC-2: manage users
 
 
@@ -158,6 +191,28 @@ def test_admin_edits_user(admin_client, ada):
     assert (ada.name, ada.email, ada.is_admin) == ("Ada L", "ada.l@example.com", True)
 
 
+def test_correcting_an_invited_users_email_sends_a_new_link(admin_client, mailoutbox):
+    admin_client.post(reverse("user_create"), {"name": "Bob", "email": "bob@exmaple.com"})
+    url = reverse("user_edit", args=[User.objects.get(name="Bob").pk])
+    data = {"name": "Bob", "email": "bob@example.com"}
+    response = admin_client.post(url, data, follow=True)
+    assert "emailed a new sign-in link" in response.content.decode()
+    admin_client.post(url, {**data, "name": "Bobby"})  # same email, so no new link
+    assert [message.to for message in mailoutbox] == [["bob@exmaple.com"], ["bob@example.com"]]
+    admin_client.logout()
+    assert "no longer works" in admin_client.get(link_in(mailoutbox[0])).content.decode()
+    set_password_from(admin_client, mailoutbox[1])
+    assert sign_in(admin_client, "bob@example.com", NEW_PASSWORD).url == reverse("dashboard")
+
+
+def test_changing_the_email_of_a_user_with_a_password_sends_nothing(
+    admin_client, ada, mailoutbox
+):
+    data = {"name": "Ada", "email": "new@example.com"}
+    admin_client.post(reverse("user_edit", args=[ada.pk]), data)
+    assert mailoutbox == []
+
+
 def test_duplicate_email_is_refused(admin_client, admin, ada):
     data = {"name": "Other", "email": "ADA@example.com", "is_admin": "on"}
     for url in (reverse("user_create"), reverse("user_edit", args=[admin.pk])):
@@ -171,13 +226,16 @@ def test_suspending_ends_the_session_and_reactivating_restores_access(client, ad
     services.set_user_active(admin, ada.pk, is_active=False)
     assert client.get(reverse("dashboard")).status_code == 302
     services.set_user_active(admin, ada.pk, is_active=True)
+    assert client.get(reverse("dashboard")).status_code == 302  # the old session stays ended
     assert sign_in(client, ada.email).url == reverse("dashboard")
 
 
 def test_suspend_and_reactivate_buttons(admin_client, ada):
     for name, expected in (("user_suspend", False), ("user_reactivate", True)):
         url = reverse(name, args=[ada.pk])
-        assert admin_client.get(url).status_code == 405
+        assert admin_client.get(url).url == reverse("user_edit", args=[ada.pk])
+        ada.refresh_from_db()
+        assert ada.is_active is not expected  # GET changes nothing
         admin_client.post(url)
         ada.refresh_from_db()
         assert ada.is_active is expected
@@ -261,7 +319,9 @@ def test_services_refuse_non_admins(ada):
             lambda: services.list_users(actor),
             lambda: services.get_user(actor, ada.pk),
             lambda: services.create_user(actor, **user_data, build_absolute_uri=str),
-            lambda: services.update_user(actor, ada.pk, **user_data),
+            lambda: services.update_user(
+                actor, ada.pk, **user_data, build_absolute_uri=str
+            ),
             lambda: services.set_user_active(actor, ada.pk, is_active=False),
         ):
             with pytest.raises(PermissionDenied):

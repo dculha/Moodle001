@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods
 
 from . import services
 from .forms import ProfileForm, UserForm
@@ -68,19 +68,37 @@ def user_edit(request, user_id):
     )
     if form.is_valid():
         try:
-            user = services.update_user(request.user, user_id, **form.cleaned_data)
+            user, email_sent = services.update_user(
+                request.user,
+                user_id,
+                **form.cleaned_data,
+                build_absolute_uri=request.build_absolute_uri,
+            )
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            messages.success(request, f"{user.name} was saved.")
+            if email_sent is None:
+                messages.success(request, f"{user.name} was saved.")
+            elif email_sent:
+                messages.success(
+                    request, f"{user.name} was saved and emailed a new sign-in link."
+                )
+            else:
+                messages.warning(
+                    request,
+                    f"{user.name} was saved, but the email could not be sent. "
+                    "They can choose a password through “Forgot your password?”.",
+                )
             return redirect("user_list")
     return render(
         request, "identity/user_form.html", {"form": form, "managed_user": managed_user}
     )
 
 
-@require_POST
+@require_http_methods(["GET", "POST"])
 def user_set_active(request, user_id, is_active):
+    if request.method == "GET":  # returning here from sign-in; changes nothing
+        return redirect("user_edit", user_id=user_id)
     try:
         user = services.set_user_active(request.user, user_id, is_active=is_active)
     except ValidationError as error:

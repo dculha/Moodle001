@@ -30,11 +30,21 @@ class PasswordResetForm(BootstrapMixin, auth_forms.PasswordResetForm):
         return User.objects.filter(email__iexact=email, is_active=True)
 
 
-class SetPasswordForm(BootstrapMixin, auth_forms.SetPasswordForm):
+class SavePasswordOnlyMixin:
+    def save(self, commit=True):
+        """Write only the password. Django writes every column, which could undo
+        a suspension or role change made since the user was loaded."""
+        user = super().save(commit=False)
+        if commit:
+            user.save(update_fields=["password"])
+        return user
+
+
+class SetPasswordForm(SavePasswordOnlyMixin, BootstrapMixin, auth_forms.SetPasswordForm):
     pass
 
 
-class PasswordChangeForm(BootstrapMixin, auth_forms.PasswordChangeForm):
+class PasswordChangeForm(SavePasswordOnlyMixin, BootstrapMixin, auth_forms.PasswordChangeForm):
     pass
 
 

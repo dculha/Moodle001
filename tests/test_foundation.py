@@ -1,4 +1,7 @@
+import runpy
+
 import pytest
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, connection
 from django.urls import reverse
@@ -10,6 +13,14 @@ def test_home_page_loads(client):
     response = client.get(reverse("home"))
     assert response.status_code == 200
     assert "Learning Management System" in response.content.decode()
+
+
+@pytest.mark.parametrize("debug, secure", [("1", False), ("0", True)])
+def test_cookies_require_https_outside_development(monkeypatch, debug, secure):
+    monkeypatch.setenv("LMS_DEBUG", debug)
+    monkeypatch.setenv("LMS_SECRET_KEY", "test")
+    loaded = runpy.run_path(str(settings.BASE_DIR / "config" / "settings.py"))
+    assert loaded["SESSION_COOKIE_SECURE"] is loaded["CSRF_COOKIE_SECURE"] is secure
 
 
 @pytest.mark.django_db

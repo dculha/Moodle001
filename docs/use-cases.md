@@ -18,6 +18,7 @@
 2. **Resubmission:** a student can replace a submission until the due date, or until it is graded if late work is allowed. Once graded, it is locked.
 3. **Unenrolment:** removes access but keeps submissions and grades.
 4. **Course total:** released points divided by the maximum points of those released assignments, with no weighting.
-5. **New users:** the admin enters a name and email; the user chooses their own password through an emailed link that works once and expires in 3 days.
+5. **New users:** the admin enters a name and email; the user chooses their own password through an emailed link that works once and expires in 3 days. If an admin corrects the email before then, a new link is sent to the new address.
 6. **Admin lockout:** admins cannot suspend themselves or remove their own admin role, so an active admin always remains.
 7. **Email changes:** users edit their own name and password; only an admin can change an email address.
+8. **Suspension:** ends the user's open sessions for good and blocks password links while it lasts. After reactivation the user must sign in again.

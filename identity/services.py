@@ -53,31 +53,39 @@ def create_user(actor, *, name, email, is_admin, build_absolute_uri):
     return user, _send_invitation(user, build_absolute_uri)
 
 
-@transaction.atomic
-def update_user(actor, user_id, *, name, email, is_admin):
-    user = _lock_for_change(actor, user_id)
-    check_own_admin_access(
-        is_self=user.pk == actor.pk, is_admin=is_admin, is_active=user.is_active
-    )
-    user.name, user.email, user.is_admin = name, email.strip().lower(), is_admin
+def update_user(actor, user_id, *, name, email, is_admin, build_absolute_uri):
+    """Edit a user, and invite them again if their email changed before they
+    chose a password, because the change makes the earlier link invalid.
+
+    Returns the user and whether the invitation was sent, or None if none was due.
+    """
+    email = email.strip().lower()
     try:
         with transaction.atomic():
+            user = _lock_for_change(actor, user_id)
+            check_own_admin_access(
+                is_self=user.pk == actor.pk, is_admin=is_admin, is_active=user.is_active
+            )
+            invite = email != user.email and user.is_active and not user.has_usable_password()
+            user.name, user.email, user.is_admin = name, email, is_admin
             user.save(update_fields=["name", "email", "is_admin"])
     except IntegrityError:
         raise _email_taken() from None
-    return user
+    return user, _send_invitation(user, build_absolute_uri) if invite else None
 
 
 @transaction.atomic
 def set_user_active(actor, user_id, *, is_active):
-    """Suspend or reactivate. Suspension also ends the user's open sessions,
-    because Django refuses to load an inactive user."""
+    """Suspend or reactivate. Suspension also ends the user's open sessions for
+    good, so reactivation does not bring them back."""
     user = _lock_for_change(actor, user_id)
     check_own_admin_access(
         is_self=user.pk == actor.pk, is_admin=user.is_admin, is_active=is_active
     )
     user.is_active = is_active
-    user.save(update_fields=["is_active"])
+    if not is_active:
+        user.session_version += 1
+    user.save(update_fields=["is_active", "session_version"])
     return user
 
 

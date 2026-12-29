@@ -1,4 +1,5 @@
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.decorators import login_not_required
 from django.contrib.messages.views import SuccessMessageMixin
 from django.urls import path, reverse_lazy
 
@@ -20,6 +21,11 @@ class PasswordResetConfirmView(SuccessMessageMixin, auth_views.PasswordResetConf
     success_url = reverse_lazy("login")
     success_message = "Your password was set. You can now sign in."
 
+    def get_user(self, uidb64):
+        """Treat a suspended user's link as invalid."""
+        user = super().get_user(uidb64)
+        return user if user and user.is_active else None
+
 
 urlpatterns = [
     path(
@@ -31,7 +37,8 @@ urlpatterns = [
         ),
         name="login",
     ),
-    path("sign-out/", auth_views.LogoutView.as_view(), name="logout"),
+    # Public, so that signing out after the session has ended still works.
+    path("sign-out/", login_not_required(auth_views.LogoutView.as_view()), name="logout"),
     path("profile/", views.profile, name="profile"),
     path("profile/password/", PasswordChangeView.as_view(), name="password_change"),
     path(

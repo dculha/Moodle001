@@ -78,6 +78,12 @@ AUTH_PASSWORD_VALIDATORS = [
         "NumericPasswordValidator",
     )
 ]
+# The name is stored in "name", which Django does not check by default.
+AUTH_PASSWORD_VALIDATORS[0]["OPTIONS"] = {"user_attributes": ("name", "email")}
+
+# Outside development the site must be served over HTTPS, or sign-in fails.
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
@@ -97,6 +103,7 @@ EMAIL_PORT = int(os.environ.get("LMS_EMAIL_PORT", "25"))
 EMAIL_HOST_USER = os.environ.get("LMS_EMAIL_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("LMS_EMAIL_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("LMS_EMAIL_TLS", "0") == "1"
+EMAIL_TIMEOUT = 10  # seconds; emails are sent while the page loads
 DEFAULT_FROM_EMAIL = os.environ.get("LMS_EMAIL_FROM", "lms@localhost")
 
 # Bootstrap calls its error style "danger".

@@ -31,6 +31,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(
         default=True, help_text="Turn off to suspend the user instead of deleting."
     )
+    session_version = models.PositiveIntegerField(
+        default=0, editable=False, help_text="Raised to end every open session."
+    )
     date_joined = models.DateTimeField(default=timezone.now, editable=False)
 
     objects = UserManager()
@@ -42,6 +45,10 @@ class User(AbstractBaseUser, PermissionsMixin):
         constraints = [
             models.UniqueConstraint(Lower("email"), name="user_email_case_insensitive"),
         ]
+
+    def get_session_auth_hash(self):
+        """Django ends any session whose stored hash no longer matches this."""
+        return f"{super().get_session_auth_hash()}:{self.session_version}"
 
     def __str__(self):
         return f"{self.name} <{self.email}>"

@@ -6,7 +6,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from identity.policy import require_admin
 
-from . import services
+from . import content, services
 from .forms import (
     AdminCourseForm,
     CategoryForm,
@@ -15,7 +15,7 @@ from .forms import (
     NewCourseForm,
     TeacherCourseForm,
 )
-from .models import Category, Role
+from .models import Category, ItemType, Role
 from .policy import require_manage, require_view
 
 COURSES_PER_PAGE = 25
@@ -105,7 +105,12 @@ def course_create(request):
 @require_GET
 def course_detail(request, course_id):
     course, access = require_view(request.user, course_id)
-    context = {"course": course, "access": access}
+    context = {
+        "course": course,
+        "access": access,
+        "sections": content.list_sections(request.user, course_id),
+        "item_types": ItemType.choices,
+    }
     if access.can_manage:
         context["participants"] = [
             {

@@ -1,0 +1,65 @@
+"""Storing and serving private files.
+
+This module knows nothing about courses, so its callers check permissions.
+"""
+
+import logging
+from contextlib import contextmanager
+
+from django.db import transaction
+from django.http import FileResponse, Http404
+
+from .models import StoredFile
+from .rules import HEAD_SIZE, check_upload
+
+logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def file_transaction():
+    """A transaction that yields a function for storing uploads, and removes
+    them from disk again if the transaction fails."""
+    stored = []
+
+    def store(upload):
+        upload.seek(0)
+        head = upload.read(HEAD_SIZE)
+        upload.seek(0)
+        content_type = check_upload(upload.name, upload.size, head)
+        record = StoredFile(
+            original_name=upload.name, content_type=content_type, size=upload.size
+        )
+        record.file.save(upload.name, upload, save=False)
+        stored.append(record.file)
+        record.save()
+        return record
+
+    try:
+        with transaction.atomic():
+            yield store
+    except BaseException:
+        for file in stored:
+            file.storage.delete(file.name)
+        raise
+
+
+def delete_file(stored_file):
+    """Delete the record now, and the contents once the transaction has succeeded."""
+    storage, name = stored_file.file.storage, stored_file.file.name
+    stored_file.delete()
+    transaction.on_commit(lambda: storage.delete(name))
+
+
+def download(stored_file):
+    """Always an attachment, so uploaded content never runs inside the site."""
+    try:
+        contents = stored_file.file.open("rb")
+    except FileNotFoundError:
+        logger.error("The contents of stored file %s are missing", stored_file.pk)
+        raise Http404("File not found.") from None
+    return FileResponse(
+        contents,
+        as_attachment=True,
+        filename=stored_file.original_name,
+        content_type=stored_file.content_type,
+    )

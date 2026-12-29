@@ -1,6 +1,7 @@
 from django.urls import path
 
-from . import views
+from . import content_views, views
+from .content import DOWN, UP
 from .models import Role
 
 urlpatterns = [
@@ -41,5 +42,69 @@ urlpatterns = [
         views.change_role,
         {"role": Role.STUDENT.value},
         name="make_student",
+    ),
+    path(
+        "courses/<int:course_id>/sections/new/",
+        content_views.section_create,
+        name="section_create",
+    ),
+    path(
+        "courses/<int:course_id>/sections/<int:section_id>/",
+        content_views.section_edit,
+        name="section_edit",
+    ),
+    path(
+        "courses/<int:course_id>/sections/<int:section_id>/move-up/",
+        content_views.section_move,
+        {"direction": UP},
+        name="section_move_up",
+    ),
+    path(
+        "courses/<int:course_id>/sections/<int:section_id>/move-down/",
+        content_views.section_move,
+        {"direction": DOWN},
+        name="section_move_down",
+    ),
+    path(
+        "courses/<int:course_id>/sections/<int:section_id>/delete/",
+        content_views.section_delete,
+        name="section_delete",
+    ),
+    path(
+        "courses/<int:course_id>/sections/<int:section_id>/add/<slug:type>/",
+        content_views.item_create,
+        name="item_create",
+    ),
+    path(
+        "courses/<int:course_id>/items/<int:item_id>/",
+        content_views.item_detail,
+        name="item_detail",
+    ),
+    path(
+        "courses/<int:course_id>/items/<int:item_id>/download/",
+        content_views.item_download,
+        name="item_download",
+    ),
+    path(
+        "courses/<int:course_id>/items/<int:item_id>/edit/",
+        content_views.item_edit,
+        name="item_edit",
+    ),
+    path(
+        "courses/<int:course_id>/items/<int:item_id>/move-up/",
+        content_views.item_move,
+        {"direction": UP},
+        name="item_move_up",
+    ),
+    path(
+        "courses/<int:course_id>/items/<int:item_id>/move-down/",
+        content_views.item_move,
+        {"direction": DOWN},
+        name="item_move_down",
+    ),
+    path(
+        "courses/<int:course_id>/items/<int:item_id>/delete/",
+        content_views.item_delete,
+        name="item_delete",
     ),
 ]

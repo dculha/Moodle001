@@ -14,7 +14,14 @@
   </form>
   {% endif %}
 </div>
+{% endif %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <h2 class="mb-0">Content</h2>
+  {% if access.can_change %}<a class="btn btn-primary" href="{% url 'section_create' course.pk %}">Add section</a>{% endif %}
+</div>
+{% include "includes/course_content.html" %}
+{% if access.can_manage %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-2">
   <h2 class="mb-0">Participants</h2>
   {% if access.can_change %}<a class="btn btn-primary" href="{% url 'enrol' course.pk %}">{% if access.is_admin %}Enrol users{% else %}Enrol students{% endif %}</a>{% endif %}
 </div>

@@ -1,6 +1,8 @@
 """Domain rules, testable without a database."""
 
+import re
 from dataclasses import dataclass
+from urllib.parse import parse_qs, urlsplit
 
 from django.core.exceptions import ValidationError
 
@@ -28,6 +30,9 @@ class CourseAccess:
     def can_view(self):
         return self.can_manage or (self.role == STUDENT and self.is_visible)
 
+    def can_view_item(self, section_is_visible, item_is_visible):
+        return self.can_manage or (self.can_view and section_is_visible and item_is_visible)
+
     @property
     def can_change(self):
         return self.can_manage and not self.is_archived
@@ -43,3 +48,42 @@ class CourseAccess:
 def check_not_archived(is_archived):
     if is_archived:
         raise ValidationError("This course is archived, so it cannot be changed.")
+
+
+def check_link(url):
+    if urlsplit(url).scheme not in ("http", "https"):
+        raise ValidationError("Enter an address that starts with http:// or https://.")
+
+
+def get_video_embed_url(url):
+    """Turn an ordinary YouTube or Vimeo address into the one for embedding.
+
+    Only the video's ID is taken from the input, so nothing else can be embedded.
+    """
+    check_link(url)
+    parts = urlsplit(url)
+    host = (parts.hostname or "").removeprefix("www.").removeprefix("m.")
+    query = parse_qs(parts.query)
+
+    if host in ("youtube.com", "music.youtube.com", "youtube-nocookie.com", "youtu.be"):
+        if host == "youtu.be":
+            video_id = parts.path.strip("/")
+        elif parts.path.rstrip("/") == "/watch":
+            video_id = query.get("v", [""])[0]
+        else:
+            match = re.fullmatch(r"/(?:embed|shorts|live)/([^/]+)/?", parts.path)
+            video_id = match[1] if match else ""
+        if re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
+            return f"https://www.youtube-nocookie.com/embed/{video_id}"
+
+    if host in ("vimeo.com", "player.vimeo.com"):
+        # Unlisted videos also need the hash that follows the ID.
+        match = re.fullmatch(r"/(?:video/)?([0-9]+)(?:/([0-9a-f]+))?/?", parts.path)
+        if match:
+            video_hash = match[2] or query.get("h", [""])[0]
+            suffix = f"?h={video_hash}" if re.fullmatch(r"[0-9a-f]+", video_hash) else ""
+            return f"https://player.vimeo.com/video/{match[1]}{suffix}"
+
+    raise ValidationError(
+        "Enter the address of a YouTube or Vimeo video. Add videos from other sites as a link."
+    )

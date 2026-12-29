@@ -32,6 +32,7 @@
 4. Points are between 0 and the assignment's maximum.
 5. Once a grade exists, the student cannot submit or replace work for that assignment.
 6. Course totals are calculated from released grades, not stored.
+7. A file item has exactly one stored file; other items have none.
 
 ## Decisions
 

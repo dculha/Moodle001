@@ -33,15 +33,18 @@ Django models mix data and database code, so rules are kept in separate plain fu
 | Permissions are checked in the application layer through one shared policy | Hiding a button is never the protection |
 | Every page requires sign-in unless its view is marked public | A forgotten check fails closed |
 | File contents are stored outside the database and the public web folder; every download passes a permission check | Submissions and hidden items must not be reachable by direct link |
+| Files keep a random name on disk, and their type is decided from the extension and contents | Uploaded names and the browser's claims cannot be trusted |
 | Server-rendered pages, no separate frontend or API | Avoids building and testing two applications |
 | Django's built-in admin is not installed; if added later, it is a developer tool only | It would bypass our permission checks and rules |
 
 ## Known limitations
 
-Accepted for now, found in the M1 review:
+Accepted for now:
 
-- **Simultaneous edits:** if two people edit the same user or course at once, the last save wins, which can restore a role or visibility setting the other just changed. Unlikely with few editors; fixing it needs a check that the record has not changed since the form was opened.
+- **Simultaneous edits:** if two people edit the same user, course, section or item at once, the last save wins, which can restore a role or visibility setting the other just changed. Unlikely with few editors; fixing it needs a check that the record has not changed since the form was opened.
 - **Password reset timing:** the page text never reveals whether an account exists, but sending the email makes the response slower when one does. Fixing it needs background email sending.
+- **Upload size:** the 20 MB limit is checked after the whole file has arrived. When deploying, also set a request size limit in the web server.
+- **Virus scanning:** uploads are not scanned.
 
 ## Technology
 
@@ -52,6 +55,7 @@ Accepted for now, found in the M1 review:
 | Pages | Django templates |
 | Small interactions | HTMX, only where needed |
 | Styling | Bootstrap |
+| Text pages | Markdown, rendered by markdown-it-py |
 | Tests | pytest; Playwright for the core flow |
 | Uploaded files | Private local folder |
 | Local setup | PostgreSQL installed through Homebrew; Docker is not used |

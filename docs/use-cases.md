@@ -29,3 +29,9 @@
 13. **Changing roles:** only an admin can change a role in a course, including enrolling a former teacher as a student. From M4, not once the student has submissions or grades.
 14. **Courses without a teacher:** allowed, because admins create courses before assigning anyone.
 15. **Categories:** names are unique, and a category that contains courses cannot be deleted.
+16. **Uploads:** up to 20 MB each: PDF, Word, PowerPoint, Excel, OpenDocument, TXT, CSV, PNG, JPG and ZIP. The contents must match the extension. HTML and SVG are refused because they can carry scripts.
+17. **Opening files:** files are always downloaded, never displayed inside the site.
+18. **Text pages:** written in Markdown. Raw HTML is shown as text, and images are off because they would load from other sites.
+19. **Videos:** only YouTube and Vimeo are embedded. Videos elsewhere are added as links.
+20. **Deleting content:** deleting an item is permanent, removes its file and asks for confirmation. Only an empty section can be deleted.
+21. **New sections and items:** start visible, because the course itself starts hidden.

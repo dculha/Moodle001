@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }} – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+<p><a href="{% url 'course_detail' course.pk %}#item-{{ item.pk }}">Back to {{ course.title }}</a></p>
+<h1>{{ item.title }}</h1>
+{% if not item.is_visible or not item.section.is_visible %}<p><span class="badge text-bg-warning">Hidden from students</span></p>{% endif %}
+{% if item.type == "page" %}
+{{ page_html }}
+{% elif item.type == "video" %}
+<div class="ratio ratio-16x9">
+  {# YouTube refuses to play without a referrer, which the site otherwise withholds. #}
+  <iframe src="{{ embed_url }}" title="{{ item.title }}" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
+</div>
+<p class="mt-2"><a href="{{ item.url }}" rel="noopener">Watch on the original site</a></p>
+{% elif item.type == "link" %}
+<p><a href="{{ item.url }}" rel="noopener">{{ item.url }}</a></p>
+{% elif item.type == "file" %}
+<p><a class="btn btn-primary" href="{% url 'item_download' course.pk item.pk %}">Download {{ item.file.original_name }}</a> {{ item.file.size|filesizeformat }}</p>
+{% endif %}
+{% if access.can_change %}
+<p class="mt-4"><a class="btn btn-outline-primary" href="{% url 'item_edit' course.pk item.pk %}">Edit</a></p>
+{% endif %}
+{% endblock %}

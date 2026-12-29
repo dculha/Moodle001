@@ -1,8 +1,9 @@
 from django import forms
 
+from files.rules import MAX_SIZE
 from identity.forms import BootstrapMixin
 
-from .models import Category, Role
+from .models import Category, ItemType, Role, Section
 
 
 class CategoryForm(BootstrapMixin, forms.Form):
@@ -33,3 +34,63 @@ class EnrolStudentForm(BootstrapMixin, forms.Form):
 
 class EnrolForm(EnrolStudentForm):
     role = forms.ChoiceField(choices=Role)
+
+
+class SectionForm(BootstrapMixin, forms.Form):
+    title = forms.CharField(max_length=200)
+    is_visible = forms.BooleanField(label="Visible to students", required=False)
+
+
+class ItemForm(SectionForm):
+    """Each type of item adds its own `content` field. Pass `sections` when
+    editing, to allow a move to another section."""
+
+    field_order = ["title", "content", "section", "is_visible"]
+    section = forms.ModelChoiceField(Section.objects.none(), empty_label=None)
+
+    def __init__(self, *args, sections=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if sections is None:
+            del self.fields["section"]
+        else:
+            self.fields["section"].queryset = sections
+
+
+class PageForm(ItemForm):
+    content = forms.CharField(
+        label="Text",
+        widget=forms.Textarea(attrs={"rows": 15}),
+        help_text="Markdown: # Heading, **bold**, - list item, [link text](https://example.com)",
+    )
+
+
+class FileForm(ItemForm):
+    content = forms.FileField(label="File", max_length=255, widget=forms.FileInput)
+
+    def __init__(self, *args, sections=None, **kwargs):
+        super().__init__(*args, sections=sections, **kwargs)
+        self.fields["content"].help_text = f"Up to {MAX_SIZE // 1024 // 1024} MB."
+        if sections is not None:
+            self.fields["content"].required = False
+            self.fields["content"].help_text += " Leave empty to keep the current file."
+
+
+class LinkForm(ItemForm):
+    content = forms.URLField(label="Address", max_length=2000, assume_scheme="https")
+
+
+class VideoForm(ItemForm):
+    content = forms.URLField(
+        label="Video address",
+        max_length=2000,
+        assume_scheme="https",
+        help_text="The address of a YouTube or Vimeo video.",
+    )
+
+
+ITEM_FORMS = {
+    ItemType.PAGE: PageForm,
+    ItemType.FILE: FileForm,
+    ItemType.LINK: LinkForm,
+    ItemType.VIDEO: VideoForm,
+}

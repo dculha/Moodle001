@@ -2,6 +2,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models.functions import Lower
 
+from files.models import StoredFile
+
 
 class Category(models.Model):
     name = models.CharField(max_length=100)
@@ -57,3 +59,58 @@ class Enrolment(models.Model):
 
     def __str__(self):
         return f"{self.user} in {self.course} ({self.role})"
+
+
+class Section(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.PROTECT, related_name="sections")
+    title = models.CharField(max_length=200)
+    position = models.PositiveIntegerField()
+    is_visible = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            # Checked at commit, so two sections can swap places.
+            models.UniqueConstraint(
+                fields=["course", "position"],
+                name="section_position_unique",
+                deferrable=models.Deferrable.DEFERRED,
+            ),
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class ItemType(models.TextChoices):
+    PAGE = "page", "Page"
+    FILE = "file", "File"
+    LINK = "link", "Link"
+    VIDEO = "video", "Video"
+
+
+class CourseItem(models.Model):
+    section = models.ForeignKey(Section, on_delete=models.PROTECT, related_name="items")
+    type = models.CharField(max_length=10, choices=ItemType)
+    title = models.CharField(max_length=200)
+    position = models.PositiveIntegerField()
+    is_visible = models.BooleanField(default=True)
+    text = models.TextField(blank=True, help_text="Markdown, for pages.")
+    url = models.URLField(max_length=2000, blank=True, help_text="For links and videos.")
+    file = models.OneToOneField(StoredFile, on_delete=models.PROTECT, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["section", "position"],
+                name="item_position_unique",
+                deferrable=models.Deferrable.DEFERRED,
+            ),
+            models.CheckConstraint(
+                condition=models.Q(type="file", file__isnull=False)
+                | (~models.Q(type="file") & models.Q(file__isnull=True)),
+                name="only_file_items_have_a_file",
+            ),
+        ]
+
+    def __str__(self):
+        return self.title

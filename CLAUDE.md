@@ -22,10 +22,13 @@ PostgreSQL 17 must be running locally with a role `lms` (password `lms`, `CREATE
 
 A modular monolith with server-rendered pages. `docs/` is the source of truth: `requirements.md` (scope), `use-cases.md` (acceptance criteria and agreed rules), `domain-model.md` (entities and invariants), `architecture.md` (modules, layers, decisions). Update these when a decision changes.
 
-- Each module is a Django app. `identity` and `courses` exist so far; `files`, `assignments` and `grading` are planned. Dependencies go one way, as listed in `architecture.md`.
+- Each module is a Django app. `identity`, `files` and `courses` exist so far; `assignments` and `grading` are planned. Dependencies go one way, as listed in `architecture.md`.
 - Permission checks and transactions belong in the application layer, not in views or templates. Domain rules are plain functions or classes testable without a database.
 - `LoginRequiredMiddleware` protects every page; mark public views with `login_not_required`. Role checks go through `identity/policy.py`, called from each app's `services.py`; domain rules go in `rules.py`.
 - Anything inside a course goes through `courses/policy.py`: `require_view`, `require_manage` or, for writes, `require_change` inside a transaction (it locks the course and refuses archived ones). Users who may not see a course get 404, not 403.
+- In `courses`, sections and items live in `content.py` and `content_views.py`; courses and enrolment in `services.py` and `views.py`.
+- Store uploads inside `files.services.file_transaction()` and serve them only with `files.services.download()` after a permission check. `media/` is private and must never be published by a web server.
+- Shared test fixtures are in `tests/conftest.py`. Never run two `pytest` processes at once: they share one test database.
 - `identity.User` signs in by email, case-insensitively. `is_admin` is the LMS administrator role; `is_superuser` is only Django's own flag. Teacher and student are per-course roles and never belong on `User`. Suspend users with `is_active=False` rather than deleting them.
 
 A milestone is done when its acceptance criteria have automated tests, including tests for denied access.

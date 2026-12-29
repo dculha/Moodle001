@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ item.title }} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-8">
+  <h1>Delete {{ item.title }}?</h1>
+  {% if course.is_archived %}
+  <p>This course is archived, so it cannot be changed.</p>
+  <a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a>
+  {% else %}
+  <p>This cannot be undone.{% if item.file %} The file {{ item.file.original_name }} is deleted too.{% endif %} To keep the item but take it away from students, hide it instead.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-danger">Delete</button>
+    <a class="btn btn-link" href="{% url 'course_detail' course.pk %}#item-{{ item.pk }}">Cancel</a>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

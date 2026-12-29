@@ -1,75 +1,20 @@
 """UC-3 and UC-4 acceptance criteria, including denied access."""
 
 import pytest
-from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError
 from django.http import Http404
 from django.urls import reverse
+from helpers import make_user, url
 
 from courses import services
 from courses.models import Category, Course, Enrolment
 from courses.rules import STUDENT, TEACHER, CourseAccess
 
-User = get_user_model()
-
-
-def make_user(name, **extra):
-    return User.objects.create_user(f"{name.lower()}@example.com", name, **extra)
-
 
 def enrolment_of(user, course):
     return Enrolment.objects.get(user=user, course=course)
-
-
-@pytest.fixture
-def category(db):
-    return Category.objects.create(name="Science")
-
-
-@pytest.fixture
-def course(category):
-    return Course.objects.create(
-        category=category, code="CS101", title="Programming", is_visible=True
-    )
-
-
-@pytest.fixture
-def admin(db):
-    return make_user("Admin", is_admin=True)
-
-
-@pytest.fixture
-def teacher(course):
-    user = make_user("Tess")
-    Enrolment.objects.create(user=user, course=course, role=TEACHER)
-    return user
-
-
-@pytest.fixture
-def student(course):
-    user = make_user("Sam")
-    Enrolment.objects.create(user=user, course=course, role=STUDENT)
-    return user
-
-
-@pytest.fixture
-def outsider(db):
-    return make_user("Olga")
-
-
-@pytest.fixture
-def as_user(client):
-    def sign_in(user):
-        client.force_login(user)
-        return client
-
-    return sign_in
-
-
-def url(name, *args):
-    return reverse(name, args=args)
 
 
 # Access rules, without a database

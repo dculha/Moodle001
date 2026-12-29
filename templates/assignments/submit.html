@@ -14,6 +14,7 @@
   <p>Enter text, choose a file, or both.{% if submission %} This overwrites your earlier work.{% endif %}</p>
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
+    {% if would_be_late %}<input type="hidden" name="late_warned" value="on">{% endif %}
     {% include "includes/form_fields.html" %}
     <button class="btn btn-primary">Submit</button>
   </form>

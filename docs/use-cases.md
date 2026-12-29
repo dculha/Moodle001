@@ -37,6 +37,6 @@
 21. **New sections and items:** start visible, because the course itself starts hidden.
 22. **What a student submits:** text, one file or both. When replacing work, the earlier file is kept unless the student chooses a new one or removes it.
 23. **Due dates:** every assignment has one. All dates are shown and entered in one time zone, Europe/Istanbul by default.
-24. **Late work:** judged by the current due date, so an extension clears late marks. Replacing on-time work after the due date makes it late, and the student is warned first.
+24. **Late work:** judged by the current due date, so an extension clears late marks. Replacing on-time work after the due date makes it late, and the student is warned first. If the due date passes while the form is open, nothing is saved until the student has seen the warning and submits again.
 25. **Deleting an assignment:** not possible once a student has submitted work. It can be hidden instead.
 26. **Unenrolled students:** teachers still see their work, labelled "Unenrolled".

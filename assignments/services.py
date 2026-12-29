@@ -15,7 +15,7 @@ from files.services import delete_file, file_transaction
 
 from .hooks import is_graded
 from .models import Assignment, Submission
-from .rules import check_can_submit, get_status
+from .rules import check_can_submit, check_late_warning, get_status
 
 # Assignments. They are identified by their course item.
 
@@ -95,11 +95,15 @@ def check_submission_allowed(actor, course_id, item_id, *, now=None, lock=False)
     return assignment, enrolment
 
 
-def submit(actor, course_id, item_id, *, text, file=None, remove_file=False):
+def submit(
+    actor, course_id, item_id, *, text, file=None, remove_file=False, late_warned=False
+):
     """Hand in work, or overwrite what was handed in before. Without a new file
-    the earlier one is kept, unless `remove_file` is set."""
+    the earlier one is kept, unless `remove_file` is set. `late_warned` says that
+    the student was warned that the work will be late."""
     now = timezone.now()
-    check_submission_allowed(actor, course_id, item_id, now=now)
+    assignment, _ = check_submission_allowed(actor, course_id, item_id, now=now)
+    check_late_warning(now=now, due_at=assignment.due_at, late_warned=late_warned)
     with file_transaction() as store:
         # Write the file first, so that the course is locked only briefly.
         try:
@@ -110,6 +114,7 @@ def submit(actor, course_id, item_id, *, text, file=None, remove_file=False):
         assignment, enrolment = check_submission_allowed(
             actor, course_id, item_id, now=now, lock=True
         )
+        check_late_warning(now=now, due_at=assignment.due_at, late_warned=late_warned)
         submission = assignment.submissions.filter(enrolment=enrolment).first() or Submission(
             assignment=assignment, enrolment=enrolment
         )

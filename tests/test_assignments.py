@@ -23,6 +23,7 @@ from files.models import StoredFile
 
 NOW = timezone.now()
 HOUR = timedelta(hours=1)
+LATE_WARNED = 'name="late_warned"'
 
 
 def pdf(name="work.pdf", contents=b"%PDF-1.7 work"):
@@ -212,7 +213,7 @@ def test_late_work_is_refused_unless_accepted(as_user, student, ids, upload_fold
 
     Assignment.objects.update(accepts_late=True)
     assert "will be marked as late" in client.get(url("submit", *ids)).content.decode()
-    response = client.post(url("submit", *ids), {"text": "x"}, follow=True)
+    response = client.post(url("submit", *ids), {"text": "x", "late_warned": "on"}, follow=True)
     assert "It is marked as late." in response.content.decode()
     assert Submission.objects.get().is_late
 
@@ -223,13 +224,49 @@ def test_replacing_on_time_work_late_warns_first(as_user, student, ids):
     pass_due_date(accepts_late=True)
     page = as_user(student).get(url("submit", *ids)).content.decode()
     assert "If you replace it, it counts as late" in page
-    services.submit(student, *ids, text="Replaced")
+    services.submit(student, *ids, text="Replaced", late_warned=True)
     assert Submission.objects.get().is_late
+
+
+@pytest.mark.parametrize("has_earlier_work", [True, False])
+def test_due_date_passing_while_the_form_is_open(
+    as_user, student, ids, upload_folder, has_earlier_work
+):
+    if has_earlier_work:
+        services.submit(student, *ids, text="On time")
+        Submission.objects.update(submitted_at=NOW - 2 * HOUR)
+    client = as_user(student)
+    assert LATE_WARNED not in client.get(url("submit", *ids)).content.decode()
+    pass_due_date(accepts_late=True)
+
+    response = client.post(url("submit", *ids), {"text": "Typed text", "file": pdf()})
+    page = response.content.decode()
+    assert "Nothing was saved yet" in page and "will be marked as late" in page
+    assert "Typed text" in page and LATE_WARNED in page
+    texts = list(Submission.objects.values_list("text", flat=True))
+    assert texts == (["On time"] if has_earlier_work else [])
+    assert not files_on_disk(upload_folder)
+
+    client.post(url("submit", *ids), {"text": "Typed text", "late_warned": "on"})
+    submission = Submission.objects.get()
+    assert submission.text == "Typed text" and submission.is_late
+
+
+def test_file_name_is_shown_as_plain_text(as_user, teacher, student, ids):
+    work = services.submit(student, *ids, text="x", file=pdf("<img src=x onerror=alert(1)>.pdf"))
+    pages = [
+        (student, url("submit", *ids)),
+        (student, url("assignment_detail", *ids)),
+        (teacher, url("submission_detail", *ids, work.pk)),
+    ]
+    for user, address in pages:
+        page = as_user(user).get(address).content.decode()
+        assert "&lt;img src=x" in page and "<img src=x" not in page
 
 
 def test_extending_the_due_date_clears_late(student, ids):
     pass_due_date(accepts_late=True)
-    assert services.submit(student, *ids, text="x").is_late
+    assert services.submit(student, *ids, text="x", late_warned=True).is_late
     Assignment.objects.update(due_at=NOW + HOUR)
     assert not Submission.objects.get().is_late
 

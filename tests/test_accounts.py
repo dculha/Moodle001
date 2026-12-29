@@ -326,3 +326,8 @@ def test_services_refuse_non_admins(ada):
         ):
             with pytest.raises(PermissionDenied):
                 action()
+
+
+def test_password_rules_are_shown_as_a_list(as_user, student):
+    page = as_user(student).get(reverse("password_change")).content.decode()
+    assert "<ul><li>" in page and "&lt;ul" not in page

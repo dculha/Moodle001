@@ -15,6 +15,15 @@ def check_can_submit(*, now, due_at, accepts_late, is_graded):
         raise ValidationError("The due date has passed, and late work is not accepted.")
 
 
+def check_late_warning(*, now, due_at, late_warned):
+    """Late work is only saved once the student was told that it will be late."""
+    if is_late(now, due_at) and not late_warned:
+        raise ValidationError(
+            "Nothing was saved yet, because the due date has passed. To hand in your work "
+            "late, submit again. If you chose a file, choose it again first."
+        )
+
+
 def get_status(submitted_at, due_at, now):
     """What a teacher sees for a student. `submitted_at` is None without a submission."""
     if submitted_at is None:

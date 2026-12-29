@@ -109,7 +109,11 @@ def submit(request, course_id, item_id):
     if form.is_valid():
         try:
             submission = services.submit(
-                request.user, course_id, item_id, **form.cleaned_data
+                request.user,
+                course_id,
+                item_id,
+                late_warned="late_warned" in request.POST,
+                **form.cleaned_data,
             )
         except ValidationError as error:
             form.add_error(None, error)

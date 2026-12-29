@@ -1,9 +1,11 @@
 """NFR-4 and NFR-5: work survives a crash, and a backup can be restored."""
 
+import getpass
 import hashlib
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import stat
@@ -123,16 +125,16 @@ def run_script(name, *args, env):
     )
 
 
-def connect(name):
+def connect(name, **options):
     db = connection.settings_dict
-    return psycopg.connect(
-        dbname=name,
-        user=db["USER"],
-        password=db["PASSWORD"],
-        host=db["HOST"],
-        port=db["PORT"],
-        autocommit=True,
-    )
+    defaults = {
+        "user": db["USER"],
+        "password": db["PASSWORD"],
+        "host": db["HOST"],
+        "port": db["PORT"],
+        "autocommit": True,
+    }
+    return psycopg.connect(dbname=name, **defaults | options)
 
 
 def read_database(name):
@@ -229,6 +231,32 @@ def test_backup_needs_the_site_stopped(db, env, tmp_path):
     assert not (tmp_path / "new").exists()
 
 
+def test_backup_notices_other_database_users(db, env, tmp_path):
+    """PostgreSQL shows less about the connections of other roles."""
+    try:
+        other = connect(env["LMS_DB_NAME"], user=getpass.getuser())
+    except psycopg.OperationalError:
+        pytest.skip("needs a PostgreSQL role named after the account running the tests")
+    with other:
+        result = run_script("backup.py", tmp_path / "new", env=env)
+    assert result.returncode != 0 and "Stop the site" in result.stderr
+    assert not (tmp_path / "new").exists()
+
+
+def test_finder_files_do_not_spoil_a_backup(
+    graded_work, env, new_place, upload_folder, tmp_path_factory
+):
+    (upload_folder / ".DS_Store").write_bytes(b"Finder")
+    folder = tmp_path_factory.mktemp("backups") / "first"
+    result = run_script("backup.py", folder, env=env)
+    assert result.returncode == 0, result.stderr
+    (folder / "media" / ".DS_Store").write_bytes(b"Finder")
+    result = run_script("restore.py", folder, env=new_place)
+    assert result.returncode == 0, result.stderr
+    restored = read_files(type(upload_folder)(new_place["LMS_MEDIA_ROOT"]))
+    assert list(restored.values()) == [PDF]
+
+
 def test_backup_never_replaces_another(backup, env):
     before = read_files(backup)
     result = run_script("backup.py", backup, env=env)
@@ -253,6 +281,47 @@ def test_restore_never_overwrites(backup, env, new_place, upload_folder):
         result = run_script("restore.py", backup, env=target)
         assert result.returncode != 0 and "is not empty" in result.stderr
     assert (read_database(env["LMS_DB_NAME"]), read_files(upload_folder)) == before
+
+
+def test_restore_refuses_a_linked_folder(backup, new_place, tmp_path):
+    disk = tmp_path / "disk"
+    disk.mkdir()
+    os.symlink(disk, new_place["LMS_MEDIA_ROOT"])
+    result = run_script("restore.py", backup, env=new_place)
+    assert result.returncode != 0 and "is a link" in result.stderr
+    with connect("postgres") as other:
+        found = other.execute(
+            "select 1 from pg_database where datname = %s", [new_place["LMS_DB_NAME"]]
+        ).fetchone()
+    assert found is None and not any(disk.iterdir())
+
+
+def test_restore_says_when_only_the_files_are_left(backup, new_place, tmp_path):
+    """Here something is saved in the uploads folder while pg_restore runs."""
+    tool = tmp_path / "pg_restore"
+    tool.write_text(
+        f'#!/bin/sh\n"{shutil.which("pg_restore")}" "$@" || exit 1\n'
+        'mkdir "$LMS_MEDIA_ROOT" && touch "$LMS_MEDIA_ROOT/new"\n'
+    )
+    tool.chmod(0o700)
+    path = f"{tmp_path}{os.pathsep}{os.environ['PATH']}"
+    result = run_script("restore.py", backup, env=new_place | {"PATH": path})
+    media = new_place["LMS_MEDIA_ROOT"]
+    assert result.returncode != 0 and "Nothing was restored" not in result.stderr
+    assert f"still in {media}.partial" in result.stderr
+    assert len(read_database(new_place["LMS_DB_NAME"])[0]["files_storedfile"]) == 1
+    assert list(read_files(type(tmp_path)(f"{media}.partial")).values()) == [PDF]
+
+
+def test_git_ignores_the_restored_uploads():
+    """They are private, and the repository is public."""
+    readme = (settings.BASE_DIR / "README.md").read_text()
+    folder = re.search(r'LMS_MEDIA_ROOT="\$PWD/(\w+)"', readme)[1]
+    for name in ("media", folder, f"{folder}.partial"):
+        ignored = subprocess.run(
+            ["git", "check-ignore", "--quiet", f"{name}/work.pdf"], cwd=settings.BASE_DIR
+        )
+        assert ignored.returncode == 0, name
 
 
 @pytest.mark.parametrize("damage", ["changed", "removed", "added", "incomplete"])

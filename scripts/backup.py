@@ -67,15 +67,20 @@ def checksum(path):
 
 
 def list_files(folder):
-    return sorted(path for path in folder.rglob("*") if path.is_file())
+    """All files, except those that Finder on a Mac adds to folders it shows."""
+    return sorted(
+        path for path in folder.rglob("*") if path.is_file() and path.name != ".DS_Store"
+    )
 
 
 def check_site_is_stopped():
+    # PostgreSQL hides the backend_type of other roles' connections, but not their
+    # user. Its own maintenance, such as autovacuum, has no user.
     with connect() as connection:
         others = connection.execute(
             "select count(*) from pg_stat_activity"
             " where datname = current_database() and pid <> pg_backend_pid()"
-            " and backend_type = 'client backend'"
+            " and usesysid is not null"
         ).fetchone()[0]
     if others:
         raise BackupError(

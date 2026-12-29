@@ -4,7 +4,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .env
-/media/
+/media*/
 /staticfiles/
 /backups/
 /loadtest/results/

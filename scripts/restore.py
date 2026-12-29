@@ -27,6 +27,10 @@ from backup import (
 )
 
 
+class UnfinishedRestore(Exception):
+    """The database was restored, but the uploaded files are not in place."""
+
+
 def check_backup(source):
     """Refuse a backup that is incomplete or was damaged."""
     try:
@@ -36,7 +40,7 @@ def check_backup(source):
     present = {
         path.relative_to(source).as_posix(): path
         for path in list_files(source)
-        if path not in (source / MANIFEST,) and path.name != ".DS_Store"
+        if path != source / MANIFEST
     }
     if present.keys() != checksums.keys():
         raise BackupError("Files were added to or removed from the backup.")
@@ -68,6 +72,11 @@ def prepare_database():
 def restore_backup(source):
     uploads = check_backup(source)
     media = Path(settings.MEDIA_ROOT)
+    if media.is_symlink() or media.is_mount():
+        # The restored folder takes the place of this one, which cannot be done here.
+        raise BackupError(
+            f"{media} is a link or a separate disk. Set LMS_MEDIA_ROOT to a folder inside it."
+        )
     if media.exists() and (not media.is_dir() or any(media.iterdir())):
         raise BackupError(f"{media} is not empty. Choose another LMS_MEDIA_ROOT.")
     prepare_database()
@@ -92,7 +101,13 @@ def restore_backup(source):
     except BaseException:
         shutil.rmtree(partial)
         raise
-    partial.replace(media)  # allowed because the folder is missing or empty
+    try:
+        partial.replace(media)  # allowed because the folder is missing or empty
+    except OSError as error:
+        raise UnfinishedRestore(
+            f"The database was restored, but the uploaded files are still in {partial}. "
+            f"Move them to {media} to finish. The reason: {error}"
+        ) from error
     return len(uploads)
 
 
@@ -103,6 +118,8 @@ def main():
         count = restore_backup(Path(sys.argv[1]).resolve())
     except (BackupError, OSError, psycopg.Error) as error:
         sys.exit(f"Nothing was restored: {error}")
+    except UnfinishedRestore as error:
+        sys.exit(str(error))
     name = settings.DATABASES["default"]["NAME"]
     print(f"Restored the database {name} and {count} uploaded file(s) in {settings.MEDIA_ROOT}")
 

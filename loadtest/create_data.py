@@ -27,6 +27,8 @@ from courses.models import Category, Course, CourseItem, Enrolment, ItemType  # 
 from courses.rules import STUDENT, TEACHER  # noqa: E402
 from grading.models import Grade  # noqa: E402
 from identity.models import User  # noqa: E402
+from quizzes import services as quiz_services  # noqa: E402
+from quizzes.models import Answer, Attempt, Quiz  # noqa: E402
 
 DATABASE = "lms_load"
 PASSWORD = "load-test-passphrase"
@@ -34,6 +36,7 @@ TEACHERS, STUDENTS, COURSES = 20, 479, 20  # with one admin, 500 users
 LARGE_COURSE_STUDENTS, SMALL_COURSE_STUDENTS = 100, 60
 ASSIGNMENTS = 15
 GRADED, WAITING = 9, 3  # the other assignments are still open for work
+QUIZZES, QUESTIONS = 3, 10  # the last quiz is still open
 
 
 def main():
@@ -133,12 +136,55 @@ def main():
                     )
                     for enrolment in submitted
                 )
+        for index in range(QUIZZES):
+            add_quiz(admin, course, sections[index], enrolments, now, is_open=index == QUIZZES - 1)
     with connection.cursor() as cursor:
         cursor.execute("analyze")  # as autovacuum does on a real site
     print(
         f"{User.objects.count()} users, {Course.objects.count()} courses, "
-        f"{Submission.objects.count()} submissions, {Grade.objects.count()} grades"
+        f"{Submission.objects.count()} submissions, {Grade.objects.count()} grades, "
+        f"{Attempt.objects.count()} quiz attempts"
     )
+
+
+def add_quiz(admin, course, section, enrolments, now, *, is_open):
+    quiz = quiz_services.add_quiz(
+        admin,
+        course.pk,
+        section_id=section.pk,
+        title="Open quiz" if is_open else "Past quiz",
+        is_visible=True,
+        instructions="Answer all questions.",
+        due_at=now + timedelta(days=7),
+        max_attempts=10,
+    )
+    for number in range(QUESTIONS):
+        is_short = number % 2
+        quiz_services.add_question(
+            admin,
+            course.pk,
+            quiz.item_id,
+            type="short" if is_short else "choice",
+            text=f"Question about the **reading**, number {number + 1}?",
+            points=2,
+            options=[("Yes", True)] if is_short else [(c, c == "B") for c in "ABCD"],
+        )
+    questions = list(quiz.questions.prefetch_related("options"))
+    # Two earlier attempts each. All have the same answers, which are worth 10 points.
+    attempts = Attempt.objects.bulk_create(
+        Attempt(quiz=quiz, enrolment=enrolment, submitted_at=now, points=10)
+        for enrolment in enrolments
+        for _ in range(2)
+    )
+    Answer.objects.bulk_create(
+        Answer(attempt=attempt, question=question, text="Yes")
+        if question.type == "short"
+        else Answer(attempt=attempt, question=question, option=question.options.all()[0])
+        for attempt in attempts
+        for question in questions
+    )
+    if not is_open:
+        Quiz.objects.filter(pk=quiz.pk).update(due_at=now - timedelta(days=7))
 
 
 if __name__ == "__main__":

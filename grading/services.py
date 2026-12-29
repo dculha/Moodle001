@@ -4,6 +4,7 @@ Saving a grade and handing in work both lock the course, so they cannot overlap.
 """
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -17,6 +18,8 @@ from assignments.services import get_assignment
 from courses.models import Enrolment
 from courses.policy import require_change, require_manage, require_view
 from courses.rules import STUDENT
+from quizzes.models import Attempt, Quiz
+from quizzes.services import get_course_results, list_course_quizzes
 
 from .models import Grade
 from .rules import calculate_total, check_points
@@ -111,73 +114,109 @@ def get_own_grade(actor, assignment):
     ).first()
 
 
+@dataclass(frozen=True)
+class Column:
+    """An assignment or a quiz in the gradebook."""
+
+    work: Assignment | Quiz
+    is_quiz: bool
+
+    @property
+    def item(self):
+        return self.work.item
+
+    @property
+    def is_visible(self):
+        return self.item.is_visible and self.item.section.is_visible
+
+
+@dataclass(frozen=True)
+class Cell:
+    """What one student has for one column. `points` is None if there is nothing
+    yet. Assignments also have a `grade`, which may not be released."""
+
+    column: Column
+    points: Decimal | int | None
+    grade: Grade | None = None
+
+    @property
+    def counts(self):
+        """Only what the student can see, so that both see the same total."""
+        is_shown = self.column.is_quiz or (self.grade and self.grade.released_at)
+        return bool(self.points is not None and is_shown and self.column.is_visible)
+
+
 def get_own_grades(actor, course_id):
-    """The student's released grades for the assignments they can see."""
+    """The student's quiz scores and released grades, for what they can see."""
     course, access = require_view(actor, course_id)
     if access.role != STUDENT:
         raise PermissionDenied("Only a student of this course has grades.")
-    assignments = _list_assignments(course).filter(
-        item__is_visible=True, item__section__is_visible=True
-    )
-    grades = {
-        grade.assignment_id: grade
-        for grade in Grade.objects.filter(
-            enrolment__course=course,
-            enrolment__user_id=actor.pk,
-            released_at__isnull=False,
-        )
-    }
-    rows = [
-        {"assignment": assignment, "grade": grades.get(assignment.pk)}
-        for assignment in assignments
-    ]
-    return {"rows": rows, "total": _get_total(rows)}
+    columns = [column for column in _list_columns(course) if column.is_visible]
+    enrolments = course.enrolments.filter(user_id=actor.pk, is_active=True)
+    [cells] = _get_cells(columns, enrolments, Q(released_at__isnull=False)).values()
+    return {"cells": cells, "total": _get_total(cells)}
 
 
 def get_gradebook(actor, course_id):
-    """Every student by every assignment. Former students are included if they
-    have work or grades."""
+    """Every student by every assignment and quiz. Former students are included
+    if they have work or grades."""
     course, _ = require_manage(actor, course_id)
-    assignments = list(_list_assignments(course))
-    grades = {
-        (grade.enrolment_id, grade.assignment_id): grade
-        for grade in Grade.objects.filter(enrolment__course=course)
-    }
-    with_work = Submission.objects.filter(enrolment__course=course).values("enrolment_id")
-    with_grade = Grade.objects.filter(enrolment__course=course).values("enrolment_id")
+    columns = _list_columns(course)
+    with_work = Q()
+    for model in (Submission, Attempt, Grade):
+        work = model.objects.filter(enrolment__course=course)
+        with_work |= Q(pk__in=work.values("enrolment_id"))
     enrolments = (
         course.enrolments.filter(role=STUDENT)
-        .filter(Q(is_active=True) | Q(pk__in=with_work) | Q(pk__in=with_grade))
+        .filter(Q(is_active=True) | with_work)
         .select_related("user")
         .order_by("user__name", "pk")
     )
-    rows = []
-    for enrolment in enrolments:
-        cells = [
-            {"assignment": assignment, "grade": grades.get((enrolment.pk, assignment.pk))}
-            for assignment in assignments
-        ]
-        rows.append({"enrolment": enrolment, "cells": cells, "total": _get_total(cells)})
-    return {"assignments": assignments, "rows": rows}
+    rows = [
+        {"enrolment": enrolment, "cells": cells, "total": _get_total(cells)}
+        for enrolment, cells in _get_cells(columns, enrolments, Q()).items()
+    ]
+    return {"columns": columns, "rows": rows}
 
 
-def _list_assignments(course):
-    return (
-        Assignment.objects.filter(item__section__course=course)
-        .select_related("item__section")
-        .order_by("item__section__position", "item__position")
+def _list_columns(course):
+    """In the order of the course page."""
+    assignments = Assignment.objects.filter(item__section__course=course).select_related(
+        "item__section"
     )
+    columns = [
+        *(Column(assignment, is_quiz=False) for assignment in assignments),
+        *(Column(quiz, is_quiz=True) for quiz in list_course_quizzes(course)),
+    ]
+    return sorted(columns, key=lambda column: (column.item.section.position, column.item.position))
+
+
+def _get_cells(columns, enrolments, which_grades):
+    """The cells of each enrolment, in the order of the columns."""
+    enrolments = list(enrolments)
+    grades = {
+        (grade.enrolment_id, grade.assignment_id): grade
+        for grade in Grade.objects.filter(which_grades, enrolment__in=enrolments)
+    }
+    quizzes = [column.work for column in columns if column.is_quiz]
+    results = get_course_results(quizzes, enrolments)
+
+    def get_cell(enrolment, column):
+        key = enrolment.pk, column.work.pk
+        if column.is_quiz:
+            return Cell(column, results.get(key))
+        grade = grades.get(key)
+        return Cell(column, grade.points if grade else None, grade)
+
+    return {
+        enrolment: [get_cell(enrolment, column) for column in columns]
+        for enrolment in enrolments
+    }
 
 
 def _get_total(cells):
-    """Counts only what the student can see, so that both see the same total."""
     return calculate_total(
-        (cell["grade"].points, cell["assignment"].max_points)
-        for cell in cells
-        if cell["grade"]
-        and cell["grade"].released_at
-        and cell["assignment"].item.is_visible
-        and cell["assignment"].item.section.is_visible
+        (cell.points, cell.column.work.max_points) for cell in cells if cell.counts
     )
 
 

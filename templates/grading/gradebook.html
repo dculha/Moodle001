@@ -3,18 +3,18 @@
 {% block content %}
 <p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>
 <h1>Grades</h1>
-{% if rows and assignments %}
-<p>The total counts released grades only, and leaves out hidden assignments. Students see the same total.</p>
+{% if rows and columns %}
+<p>The total counts released grades and quiz scores, and leaves out what is hidden from students. After its due date, a quiz that was not taken counts as 0. Students see the same total.</p>
 <div class="table-responsive position-relative" tabindex="0" role="region" aria-label="Grades of all students">
   <table class="table table-bordered align-middle">
     <thead>
       <tr>
         <th scope="col">Student</th>
-        {% for assignment in assignments %}
+        {% for column in columns %}
         <th scope="col">
-          <a href="{% url 'assignment_detail' course.pk assignment.item_id %}">{{ assignment.item.title }}</a>
-          <div class="fw-normal text-body-secondary">of {{ assignment.max_points }}</div>
-          {% if not assignment.item.is_visible or not assignment.item.section.is_visible %}<span class="badge text-bg-warning">Hidden from students</span>{% endif %}
+          <a href="{% if column.is_quiz %}{% url 'quiz_detail' course.pk column.item.pk %}{% else %}{% url 'assignment_detail' course.pk column.item.pk %}{% endif %}">{{ column.item.title }}</a>
+          <div class="fw-normal text-body-secondary">of {{ column.work.max_points }}</div>
+          {% if not column.is_visible %}<span class="badge text-bg-warning">Hidden from students</span>{% endif %}
         </th>
         {% endfor %}
         <th scope="col">Total</th>
@@ -27,8 +27,9 @@
         {% for cell in row.cells %}
         <td>
           {% if cell.grade %}
-          <a href="{% url 'grade' course.pk cell.assignment.item_id row.enrolment.pk %}">{{ cell.grade.points|floatformat:-2 }}<span class="visually-hidden"> points for {{ row.enrolment.user.name }}, {{ cell.assignment.item.title }}</span></a>
+          <a href="{% url 'grade' course.pk cell.column.item.pk row.enrolment.pk %}">{{ cell.grade.points|floatformat:-2 }}<span class="visually-hidden"> points for {{ row.enrolment.user.name }}, {{ cell.column.item.title }}</span></a>
           {% if not cell.grade.released_at %}<span class="badge text-bg-warning">Not released</span>{% endif %}
+          {% elif cell.points is not None %}{{ cell.points }}
           {% else %}–{% endif %}
         </td>
         {% endfor %}
@@ -39,6 +40,6 @@
   </table>
 </div>
 {% else %}
-<p>Grades appear here once the course has students and assignments.</p>
+<p>Grades appear here once the course has students, and assignments or quizzes.</p>
 {% endif %}
 {% endblock %}

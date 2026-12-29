@@ -8,12 +8,12 @@ from django.core.exceptions import ValidationError
 
 @dataclass(frozen=True)
 class Total:
-    points: Decimal
+    points: Decimal | int  # whole numbers if only quizzes count
     max_points: int
 
     @property
     def percentage(self):
-        exact = self.points * 100 / self.max_points
+        exact = Decimal(self.points) * 100 / self.max_points
         return exact.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
 
 

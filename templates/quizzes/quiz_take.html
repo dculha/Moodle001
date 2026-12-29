@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Take {{ quiz.item.title }} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-8">
+  <h1>{{ quiz.item.title }}</h1>
+  <p><a href="{% url 'quiz_detail' course_id quiz.item_id %}">Back to the quiz page</a></p>
+  <p><strong>Due:</strong> {{ quiz.due_at|date:"j F Y, H:i" }}<br><strong>Attempts left:</strong> {{ attempts_left }}, including this one</p>
+  {% if error %}
+  <div class="alert alert-warning" role="alert">
+    <p class="mb-0">{{ error }}</p>
+    {% if is_unanswered %}
+    <ul>{% for row in rows %}{% if not row.answer %}<li><a class="alert-link" href="#question-title-{{ row.question.pk }}">Question {{ forloop.counter }}</a></li>{% endif %}{% endfor %}</ul>
+    <p class="mb-0">Unanswered questions score 0. Answer them, or hand in the quiz again as it is.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  {{ instructions }}
+  <p>Your answers are saved only when you hand them in.</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ form.version }}">
+    <input type="hidden" name="used" value="{{ form.used }}">
+    {% if is_unanswered %}<input type="hidden" name="blank_warned" value="on">{% endif %}
+    {% include "quizzes/questions.html" %}
+    <button class="btn btn-primary">Hand in</button>
+  </form>
+</div>
+{% endblock %}

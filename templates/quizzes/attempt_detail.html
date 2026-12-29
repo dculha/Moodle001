@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Attempt {{ details.number }}{% if not is_own %} of {{ details.attempt.enrolment.user.name }}{% endif %} – {{ details.quiz.item.title }} – LMS{% endblock %}
+{% block content %}
+{% with quiz=details.quiz attempt=details.attempt %}
+<div class="col-md-8">
+  <h1>{{ quiz.item.title }}: attempt {{ details.number }}{% if not is_own %} of {{ attempt.enrolment.user.name }}{% endif %}</h1>
+  <p><a href="{% url 'quiz_detail' course_id quiz.item_id %}">Back to {{ quiz.item.title }}</a></p>
+  <p><strong>Score: {{ attempt.points }} of {{ quiz.max_points }}</strong><br>Handed in {{ attempt.submitted_at|date:"j F Y, H:i" }}</p>
+  {% if not details.shows_answers %}<p>You can see which answers are correct after the due date, {{ quiz.due_at|date:"j F Y, H:i" }}.</p>{% endif %}
+  {% for row in details.rows %}
+  <section class="mb-4 text-break" aria-labelledby="question-title-{{ row.question.pk }}">
+    <h2 class="h4" id="question-title-{{ row.question.pk }}">Question {{ forloop.counter }} <span class="fs-6 fw-normal text-body-secondary">{{ row.question.points }} point{{ row.question.points|pluralize }}</span></h2>
+    {{ row.text }}
+    <p class="mb-1"><strong>{% if is_own %}Your answer{% else %}Answer{% endif %}:</strong> {% if row.answer %}{{ row.answer }}{% else %}none{% endif %}
+      {% if details.shows_answers %}{% if row.is_right %}<span class="badge text-bg-success">Correct</span>{% else %}<span class="badge text-bg-danger">Not correct</span>{% endif %}{% endif %}</p>
+    {% if details.shows_answers and not row.is_right %}<p class="mb-1"><strong>{% if row.question.type == "short" %}Accepted{% else %}Correct{% endif %}:</strong> {{ row.correct|join:", " }}</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endwith %}
+{% endblock %}

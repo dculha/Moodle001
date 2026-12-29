@@ -33,7 +33,10 @@ class QuizForm(ItemForm):
 
 class QuestionForm(BootstrapMixin, forms.Form):
     """Each type of question adds fields for its answers, and turns them into
-    `options`: the text of each option and whether it is correct."""
+    `options`: the text of each option and whether it is correct.
+
+    Pass `fixed_options`, their number, once students have taken the quiz. Then
+    the points and the number of choices can no longer be changed."""
 
     type = None
     text = forms.CharField(
@@ -43,6 +46,10 @@ class QuestionForm(BootstrapMixin, forms.Form):
         help_text=MARKDOWN_HELP,
     )
     points = forms.IntegerField(min_value=1, max_value=MAX_POINTS)
+
+    def __init__(self, *args, fixed_options=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["points"].disabled = fixed_options is not None
 
     @classmethod
     def get_initial(cls, question):
@@ -64,14 +71,15 @@ class QuestionForm(BootstrapMixin, forms.Form):
 class MultipleChoiceForm(QuestionForm):
     type = QuestionType.MULTIPLE_CHOICE
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        numbers = range(1, MAX_CHOICES + 1)
+    def __init__(self, *args, fixed_options=None, **kwargs):
+        super().__init__(*args, fixed_options=fixed_options, **kwargs)
+        self.numbers = numbers = range(1, (fixed_options or MAX_CHOICES) + 1)
+        required = fixed_options or MIN_CHOICES
         for number in numbers:
             self.fields[f"option_{number}"] = forms.CharField(
-                label=f"Option {number}" + (" (optional)" if number > MIN_CHOICES else ""),
+                label=f"Option {number}" + (" (optional)" if number > required else ""),
                 max_length=OPTION_LENGTH,
-                required=number <= MIN_CHOICES,
+                required=number <= required,
                 widget=forms.TextInput(attrs={"class": "form-control"}),
             )
         self.fields["correct"] = forms.TypedChoiceField(
@@ -95,7 +103,7 @@ class MultipleChoiceForm(QuestionForm):
             )
         return [
             (data[f"option_{number}"], number == data["correct"])
-            for number in range(1, MAX_CHOICES + 1)
+            for number in self.numbers
             if data[f"option_{number}"]
         ]
 

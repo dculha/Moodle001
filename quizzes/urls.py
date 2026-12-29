@@ -17,6 +17,8 @@ urlpatterns = [
     path(f"{QUIZ}/", views.quiz_detail, name="quiz_detail"),
     path(f"{QUIZ}/edit/", views.quiz_edit, name="quiz_edit"),
     path(f"{QUIZ}/preview/", views.quiz_preview, name="quiz_preview"),
+    path(f"{QUIZ}/take/", views.quiz_take, name="quiz_take"),
+    path(f"{QUIZ}/attempts/<int:attempt_id>/", views.attempt_detail, name="attempt_detail"),
     path(f"{QUIZ}/questions/new/<slug:type>/", views.question_create, name="question_create"),
     path(f"{QUESTION}/edit/", views.question_edit, name="question_edit"),
     path(

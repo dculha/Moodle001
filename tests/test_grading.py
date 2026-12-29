@@ -93,6 +93,7 @@ def test_total_rule():
     assert (total.points, total.max_points) == (Decimal("8.5"), 30)
     assert total.percentage == Decimal("28.3")
     assert calculate_total([(Decimal("1"), 16)]).percentage == Decimal("6.3")  # 6.25 rounds up
+    assert calculate_total([(2, 3)]).percentage == Decimal("66.7")  # quizzes only
 
 
 @pytest.mark.parametrize(

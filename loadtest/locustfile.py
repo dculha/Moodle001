@@ -122,6 +122,26 @@ class Student(Person):
         )
 
 
+    @task(2)
+    def take_quiz(self):
+        _, page = self.open_course()
+        item = re.search(r'href="(/courses/\d+/items/\d+/)">Open quiz<', page)[1]
+        address = item.replace("/items/", "/quizzes/")
+        page = self.open(address, "Your attempts", name="Quiz page (student)")
+        if "Try again" not in page:
+            return  # all attempts are used
+        form = self.open(f"{address}take/", "Hand in", name="Quiz form")
+        self.wait()
+        data = dict(re.findall(r'type="hidden" name="(version|used)" value="(\w+)"', form))
+        for name, value in re.findall(r'type="radio" name="([\w-]+)" id="[\w-]+" value="(\d+)"', form):
+            data[name] = value  # the last option
+        for name in re.findall(r'type="text" name="([\w-]+)"', form):
+            data[name] = "yes"
+        self.send(
+            f"{address}take/", form, data, expected="Score: 10 of 20", name="Handing in a quiz"
+        )
+
+
 class Teacher(Person):
     fixed_count = 5
     email = "teacher0@example.com"  # all grade the large course at once
@@ -133,6 +153,13 @@ class Teacher(Person):
     @task(2)
     def view_gradebook(self):
         self.open(f"{self.course}grades/", "Total", name="Gradebook, 100 students")
+
+    @task(1)
+    def view_quiz_results(self):
+        _, page = self.open_course()
+        item = re.search(r'href="(/courses/\d+/items/\d+/)">Open quiz<', page)[1]
+        address = item.replace("/items/", "/quizzes/")
+        self.open(address, "Best score", name="Quiz results, 100 students")
 
     @task(4)
     def grade(self):

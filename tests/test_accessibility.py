@@ -24,6 +24,7 @@ from courses.models import Category, Course, Enrolment
 from courses.rules import STUDENT, TEACHER
 from grading import services as grading_services
 from quizzes import services as quiz_services
+from quizzes.models import Quiz
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -37,6 +38,35 @@ DESKTOP = {"width": 1280, "height": 800}
 # The width at which WCAG requires pages to work without scrolling sideways. It
 # also equals a normal window at 400% zoom.
 NARROW = {"width": 320, "height": 640}
+
+
+def add_questions(teacher, course_id, item_id):
+    return [
+        quiz_services.add_question(
+            teacher, course_id, item_id, type=type, text=f"A {type} question", points=2,
+            options=options,
+        ).pk
+        for type, options in {
+            "choice": [("One", True), ("a-long-option-that-does-not-fit-on-a-narrow-screen", False)],
+            "true-false": [("True", True), ("False", False)],
+            "short": [("Yes", True)],
+        }.items()
+    ]
+
+
+def hand_in(student, course_id, item_id):
+    """One right answer, one wrong and one missing."""
+    form = quiz_services.get_quiz_form(student, course_id, item_id)
+    choice, _, short = form.questions
+    return quiz_services.hand_in(
+        student,
+        course_id,
+        item_id,
+        answers={choice.pk: str(choice.options[0][0]), short.pk: "No"},
+        seen_version=form.version,
+        seen_used=form.used,
+        blank_warned=True,
+    ).pk
 
 
 @pytest.fixture
@@ -103,26 +133,27 @@ def people():
         )
     grading_services.release_grades(teacher, course.pk, graded)
 
-    quiz = quiz_services.add_quiz(
-        teacher,
-        course.pk,
-        section_id=section.pk,
-        title="Short quiz",
-        is_visible=True,
-        instructions="Answer **all** questions",
-        due_at=timezone.now() + timedelta(days=1),
-        max_attempts=2,
-    ).item_id
-    questions = [
-        quiz_services.add_question(
-            teacher, course.pk, quiz, type=type, text=f"A {type} question", points=2, options=options
-        ).pk
-        for type, options in {
-            "choice": [("One", True), ("a-long-option-that-does-not-fit-on-a-narrow-screen", False)],
-            "true-false": [("True", True), ("False", False)],
-            "short": [("Yes", True)],
-        }.items()
+    quiz, closed_quiz, unused_quiz = [
+        quiz_services.add_quiz(
+            teacher,
+            course.pk,
+            section_id=section.pk,
+            title=title,
+            is_visible=True,
+            instructions="Answer **all** questions",
+            due_at=timezone.now() + timedelta(days=1),
+            max_attempts=2,
+        ).item_id
+        for title in ("Short quiz", "Closed quiz", "Unused quiz")
     ]
+    questions, _, unused_questions = [
+        add_questions(teacher, course.pk, item_id)
+        for item_id in (quiz, closed_quiz, unused_quiz)
+    ]
+    attempt, closed_attempt = [
+        hand_in(student, course.pk, item_id) for item_id in (quiz, closed_quiz)
+    ]
+    Quiz.objects.filter(item=closed_quiz).update(due_at=timezone.now() - timedelta(days=1))
 
     uid = urlsafe_base64_encode(force_bytes(late.pk))
     work = sam.submissions.first()
@@ -136,6 +167,9 @@ def people():
         url("item_detail", course.pk, items["file"]),
         *(url("assignment_detail", course.pk, item_id) for item_id in assignments),
         url("quiz_detail", course.pk, quiz),
+        url("quiz_detail", course.pk, closed_quiz),
+        url("attempt_detail", course.pk, quiz, attempt),
+        url("attempt_detail", course.pk, closed_quiz, closed_attempt),
         "/nothing-here/",
     ]
     return {
@@ -152,6 +186,7 @@ def people():
             url("submit", course.pk, late_work),
             url("submit", course.pk, assignments[3]),
             url("submission_detail", course.pk, graded, work.pk),
+            url("quiz_take", course.pk, quiz),
             url("user_list"),  # no access
         ],
         teacher: [
@@ -172,8 +207,10 @@ def people():
             url("quiz_create", course.pk, section.pk),
             url("quiz_edit", course.pk, quiz),
             url("quiz_preview", course.pk, quiz),
+            url("quiz_detail", course.pk, unused_quiz),
             url("question_create", course.pk, quiz, "choice"),
             *(url("question_edit", course.pk, quiz, question) for question in questions),
+            url("question_edit", course.pk, unused_quiz, unused_questions[0]),
             url("question_delete", course.pk, quiz, questions[0]),
         ],
         admin: [
@@ -238,7 +275,7 @@ def test_core_pages(open_browser, viewport):
     for name, page, addresses in open_browser(viewport):
         titles = {}
         for address in addresses:
-            page.goto(address)
+            assert page.goto(address).status < 500, address
             assert "/sign-in/" not in page.url or address == url("login")
             where = f"{name} on {address}"
             problems += [f"{where}: {violation}" for violation in find_violations(page)]

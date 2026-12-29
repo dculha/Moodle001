@@ -1,4 +1,4 @@
-"""UC-10 acceptance criteria, including denied access."""
+"""UC-10 acceptance criteria, including denied access. Attempts are in test_quiz_attempts.py."""
 
 from datetime import timedelta
 

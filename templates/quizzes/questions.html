@@ -5,13 +5,13 @@
   <h2 class="h4" id="question-title-{{ question.pk }}">Question {{ forloop.counter }} <span class="fs-6 fw-normal text-body-secondary">{{ question.points }} point{{ question.points|pluralize }}</span></h2>
   <div id="question-text-{{ question.pk }}">{{ row.text }}</div>
   {% if question.type == "short" %}
-  <input class="form-control" type="text" name="question-{{ question.pk }}" maxlength="200" autocomplete="off" aria-labelledby="question-title-{{ question.pk }} question-text-{{ question.pk }}">
+  <input class="form-control" type="text" name="question-{{ question.pk }}" maxlength="200" autocomplete="off" value="{{ row.answer }}" aria-labelledby="question-title-{{ question.pk }} question-text-{{ question.pk }}">
   {% else %}
   <div role="radiogroup" aria-labelledby="question-title-{{ question.pk }} question-text-{{ question.pk }}">
-    {% for option in question.options.all %}
+    {% for id, text in question.options %}
     <div class="form-check">
-      <input class="form-check-input" type="radio" name="question-{{ question.pk }}" id="option-{{ option.pk }}" value="{{ option.pk }}">
-      <label class="form-check-label" for="option-{{ option.pk }}">{{ option.text }}</label>
+      <input class="form-check-input" type="radio" name="question-{{ question.pk }}" id="option-{{ id }}" value="{{ id }}"{% if row.answer == id|stringformat:"d" %} checked{% endif %}>
+      <label class="form-check-label" for="option-{{ id }}">{{ text }}</label>
     </div>
     {% endfor %}
   </div>

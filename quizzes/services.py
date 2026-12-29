@@ -1,28 +1,46 @@
-"""Use cases: permission checks and transactions live here."""
+"""Use cases: permission checks and transactions live here.
 
+Handing in a quiz and changing it both lock the course, so they cannot overlap.
+"""
+
+import hashlib
+import json
+from dataclasses import dataclass
+
+from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, Exists, Max, OuterRef, Q, Sum
 from django.db.models.functions import Coalesce
+from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 from courses import content
 from courses.models import CourseItem, ItemType
-from courses.policy import require_change, require_manage
+from courses.policy import require_change, require_manage, require_student, require_view
+from courses.rules import STUDENT
 
-from .models import Option, Question, QuestionType, Quiz
-from .rules import check_options
+from .models import Answer, Attempt, Option, Question, QuestionType, Quiz
+from .rules import can_see_answers, check_can_attempt, check_options, get_result, is_accepted
+
+ANSWER_LENGTH = Answer._meta.get_field("text").max_length
 
 # Quizzes. They are identified by their course item.
 
 
 def get_quiz(actor, course_id, item_id):
-    """Return a quiz with its `question_count` and `max_points`, or "not found"
-    if it is hidden from the actor."""
+    """Return a quiz, or "not found" if it is hidden from the actor."""
     item = content.get_item(actor, course_id, item_id)
-    quizzes = Quiz.objects.select_related("item__section__course").annotate(
-        question_count=Count("questions"), max_points=Coalesce(Sum("questions__points"), 0)
+    return get_object_or_404(_quizzes(), item=item)
+
+
+def _quizzes():
+    """Quizzes with their `question_count`, `max_points` and `has_attempts`."""
+    return Quiz.objects.select_related("item__section__course").annotate(
+        question_count=Count("questions"),
+        max_points=Coalesce(Sum("questions__points"), 0),
+        has_attempts=Exists(Attempt.objects.filter(quiz=OuterRef("pk"))),
     )
-    return get_object_or_404(quizzes, item=item)
 
 
 @transaction.atomic
@@ -80,6 +98,7 @@ def get_question(actor, course_id, item_id, question_id):
 def add_question(actor, course_id, item_id, *, type, text, points, options):
     require_change(actor, course_id)
     quiz = get_quiz(actor, course_id, item_id)
+    _check_no_attempts(quiz)
     question = Question(
         quiz=quiz,
         type=QuestionType(type),
@@ -97,10 +116,25 @@ def add_question(actor, course_id, item_id, *, type, text, points, options):
 def update_question(actor, course_id, item_id, question_id, *, text, points, options):
     require_change(actor, course_id)
     question = get_question(actor, course_id, item_id, question_id)
+    quiz = get_quiz(actor, course_id, item_id)
     check_options(question.type, options)
+    if quiz.has_attempts:
+        if points != question.points:
+            raise ValidationError(
+                "Students have taken this quiz, so the points cannot be changed."
+            )
+        # Options keep their position, so that students' choices keep their meaning.
+        if question.type != QuestionType.SHORT_ANSWER and len(options) != len(
+            question.options.all()
+        ):
+            raise ValidationError(
+                "Students have taken this quiz, so options cannot be added or removed."
+            )
     question.text, question.points = text, points
     question.save()
     _save_options(question, options)
+    if quiz.has_attempts:
+        _score_again(quiz)
     return question
 
 
@@ -116,8 +150,16 @@ def move_question(actor, course_id, item_id, question_id, direction):
 def delete_question(actor, course_id, item_id, question_id):
     require_change(actor, course_id)
     question = get_question(actor, course_id, item_id, question_id)
+    _check_no_attempts(get_quiz(actor, course_id, item_id))
     question.delete()
     return question
+
+
+def _check_no_attempts(quiz):
+    if quiz.has_attempts:
+        raise ValidationError(
+            "Students have taken this quiz, so questions cannot be added or removed."
+        )
 
 
 def _save_options(question, options):
@@ -128,3 +170,258 @@ def _save_options(question, options):
             defaults={"text": text, "is_correct": is_correct},
         )
     question.options.filter(position__gte=len(options)).delete()
+
+
+# Taking a quiz
+
+
+@dataclass(frozen=True)
+class StudentQuestion:
+    """All that a student may know of a question before the due date. `options`
+    holds the ID and text of each choice; short answer questions have none."""
+
+    pk: int
+    type: str
+    text: str
+    points: int
+    options: tuple
+
+    @classmethod
+    def of(cls, question):
+        is_short = question.type == QuestionType.SHORT_ANSWER
+        options = () if is_short else ((o.pk, o.text) for o in question.options.all())
+        return cls(question.pk, question.type, question.text, question.points, tuple(options))
+
+
+@dataclass(frozen=True)
+class QuizForm:
+    """What a student fills in. The form sends `version` and `used` back, which
+    shows whether the questions or the student's attempts changed since."""
+
+    quiz: Quiz
+    questions: tuple
+    used: int
+
+    @property
+    def version(self):
+        shown = [[q.pk, q.type, q.text, q.points, q.options] for q in self.questions]
+        return hashlib.sha256(json.dumps(shown).encode()).hexdigest()
+
+
+class AlreadyHandedIn(ValidationError):
+    """The same page was submitted twice, for example with a double click."""
+
+
+class QuizChanged(ValidationError):
+    """The teacher changed what the student saw."""
+
+
+class Unanswered(ValidationError):
+    """The student was not warned yet about unanswered questions."""
+
+
+class QuizClosed(ValidationError):
+    """The student cannot take the quiz, or not any more."""
+
+
+def preview_questions(actor, course_id, item_id):
+    return [StudentQuestion.of(q) for q in list_questions(actor, course_id, item_id)]
+
+
+def get_quiz_form(actor, course_id, item_id):
+    """Return the questions if the actor may take the quiz now."""
+    return _open_quiz(actor, course_id, item_id, now=timezone.now())[0]
+
+
+def _open_quiz(actor, course_id, item_id, *, now, lock=False, seen_used=None):
+    course, _ = require_student(actor, course_id, lock=lock)
+    quiz = get_quiz(actor, course_id, item_id)
+    enrolment = course.enrolments.get(user_id=actor.pk, is_active=True)
+    used = quiz.attempts.filter(enrolment=enrolment).count()
+    if seen_used is not None and seen_used != used:
+        raise AlreadyHandedIn("This attempt was already handed in.")
+    try:
+        check_can_attempt(
+            now=now,
+            due_at=quiz.due_at,
+            used=used,
+            max_attempts=quiz.max_attempts,
+            question_count=quiz.question_count,
+        )
+    except ValidationError as error:
+        raise QuizClosed(error.messages[0]) from None
+    questions = list(quiz.questions.order_by("position").prefetch_related("options"))
+    form = QuizForm(quiz, tuple(StudentQuestion.of(question) for question in questions), used)
+    return form, questions, enrolment
+
+
+@transaction.atomic
+def hand_in(
+    actor, course_id, item_id, *, answers, seen_version, seen_used, blank_warned=False
+):
+    """Save an attempt and score it. `answers` holds by question ID what the form
+    sent: the ID of an option, or text. `blank_warned` says that the student was
+    warned about unanswered questions."""
+    now = timezone.now()  # before waiting for the lock
+    form, questions, enrolment = _open_quiz(
+        actor, course_id, item_id, now=now, lock=True, seen_used=seen_used
+    )
+    if seen_version != form.version:
+        raise QuizChanged(
+            "Nothing was saved, because the teacher changed the quiz while you were "
+            "taking it. Check your answers below, then hand them in again."
+        )
+    given = {
+        question.pk: answer
+        for question in questions
+        if (answer := _read_answer(question, answers.get(question.pk, "")))
+    }
+    if len(given) < len(questions) and not blank_warned:
+        raise Unanswered("Nothing was saved yet, because some questions have no answer.")
+    attempt = Attempt.objects.create(
+        quiz=form.quiz, enrolment=enrolment, submitted_at=now, points=_score(questions, given)
+    )
+    for answer in given.values():
+        answer.attempt = attempt
+    Answer.objects.bulk_create(given.values())
+    return attempt
+
+
+def _read_answer(question, sent):
+    """Return an unsaved answer, or None if there is none."""
+    sent = " ".join(sent.split())
+    if not sent:
+        return None
+    if question.type == QuestionType.SHORT_ANSWER:
+        if len(sent) > ANSWER_LENGTH or "\0" in sent:
+            raise ValidationError(f"An answer can have at most {ANSWER_LENGTH} characters.")
+        return Answer(question=question, text=sent)
+    for option in question.options.all():
+        if str(option.pk) == sent:
+            return Answer(question=question, option=option)
+    raise ValidationError("Choose one of the options.")
+
+
+def _is_right(question, answer):
+    if answer is None:
+        return False
+    options = question.options.all()
+    if question.type == QuestionType.SHORT_ANSWER:
+        return is_accepted(answer.text, [option.text for option in options])
+    return any(option.is_correct and option.pk == answer.option_id for option in options)
+
+
+def _score(questions, answers):
+    return sum(q.points for q in questions if _is_right(q, answers.get(q.pk)))
+
+
+def _score_again(quiz):
+    questions = list(quiz.questions.prefetch_related("options"))
+    attempts = list(quiz.attempts.prefetch_related("answers"))
+    for attempt in attempts:
+        answers = {answer.question_id: answer for answer in attempt.answers.all()}
+        attempt.points = _score(questions, answers)
+    Attempt.objects.bulk_update(attempts, ["points"], batch_size=500)
+
+
+# Reading attempts
+
+
+def list_own_attempts(actor, course_id, item_id):
+    quiz = get_quiz(actor, course_id, item_id)
+    return quiz.attempts.filter(
+        enrolment__user_id=actor.pk, enrolment__is_active=True
+    ).order_by("pk")
+
+
+def list_results(actor, course_id, item_id):
+    """One row for each student, and for each former student with attempts."""
+    course, _ = require_manage(actor, course_id)
+    quiz = get_quiz(actor, course_id, item_id)
+    attempts = {}
+    for attempt in quiz.attempts.order_by("pk"):
+        attempts.setdefault(attempt.enrolment_id, []).append(attempt)
+    enrolments = (
+        course.enrolments.filter(role=STUDENT)
+        .filter(Q(is_active=True) | Q(pk__in=attempts))
+        .select_related("user")
+        .order_by("user__name", "pk")
+    )
+    return [
+        {
+            "enrolment": enrolment,
+            "attempts": attempts.get(enrolment.pk, []),
+            "best": max((a.points for a in attempts.get(enrolment.pk, [])), default=None),
+        }
+        for enrolment in enrolments
+    ]
+
+
+@dataclass(frozen=True)
+class AttemptDetails:
+    """`shows_answers` says whether the actor may see which answers are correct.
+    Without it the rows have no `is_right` or `correct`."""
+
+    quiz: Quiz
+    attempt: Attempt
+    number: int
+    shows_answers: bool
+    rows: list
+
+
+def get_attempt(actor, course_id, item_id, attempt_id):
+    """For the course's teachers, admins and the student who made the attempt.
+    Everyone else gets "not found"."""
+    _, access = require_view(actor, course_id)
+    quiz = get_quiz(actor, course_id, item_id)
+    attempt = get_object_or_404(
+        quiz.attempts.select_related("enrolment__user"), pk=attempt_id
+    )
+    if not access.can_manage and attempt.enrolment.user_id != actor.pk:
+        raise Http404("Attempt not found.")
+    shows_answers = access.can_manage or can_see_answers(
+        now=timezone.now(), due_at=quiz.due_at
+    )
+    answers = {a.question_id: a for a in attempt.answers.select_related("option")}
+    rows = []
+    for question in quiz.questions.order_by("position").prefetch_related("options"):
+        answer = answers.get(question.pk)
+        row = {
+            "question": StudentQuestion.of(question),
+            "answer": str(answer) if answer else "",
+        }
+        if shows_answers:
+            row["is_right"] = _is_right(question, answer)
+            row["correct"] = [o.text for o in question.options.all() if o.is_correct]
+        rows.append(row)
+    number = quiz.attempts.filter(enrolment=attempt.enrolment, pk__lte=attempt.pk).count()
+    return AttemptDetails(quiz, attempt, number, shows_answers, rows)
+
+
+# For the gradebook. The caller must have checked what the actor may see.
+
+
+def list_course_quizzes(course):
+    return _quizzes().filter(item__section__course=course)
+
+
+def get_course_results(quizzes, enrolments):
+    """The points that count, by enrolment ID and quiz ID. Quizzes that do not
+    count yet for a student are left out."""
+    now = timezone.now()
+    best = {
+        (row["enrolment_id"], row["quiz_id"]): row["best"]
+        for row in Attempt.objects.filter(quiz__in=quizzes, enrolment__in=enrolments)
+        .values("enrolment_id", "quiz_id")
+        .annotate(best=Max("points"))
+    }
+    results = {}
+    for quiz in quizzes:
+        for enrolment in enrolments:
+            key = enrolment.pk, quiz.pk
+            points = get_result(
+                best.get(key), max_points=quiz.max_points, due_at=quiz.due_at, now=now
+            )
+            if points is not None:
+                results[key] = points
+    return results

@@ -1,4 +1,5 @@
-"""The core flow in a real browser, from creating a course to seeing the grade."""
+"""The core flow in a real browser, from creating a course to seeing the grade,
+and a quiz from building it to seeing the score."""
 
 import re
 from datetime import timedelta
@@ -8,18 +9,44 @@ from django.utils import timezone
 from helpers import make_user
 from playwright.sync_api import expect, sync_playwright
 
+from courses import content
+from courses.models import Category, Course, Enrolment
+from courses.rules import STUDENT, TEACHER
+
 PASSWORD = "a-long-passphrase"
 PHONE = {"width": 390, "height": 844}
 DESKTOP = {"width": 1280, "height": 800}
 
 
+# Everything is created before the browser: Django refuses database access while
+# Playwright is running.
+
+
 @pytest.fixture
-def sign_in(live_server):
+def users(live_server):
+    return [
+        make_user("Ada", password=PASSWORD, is_admin=True),
+        make_user("Tess", password=PASSWORD),
+        make_user("Sam", password=PASSWORD),
+    ]
+
+
+@pytest.fixture
+def quiz_course(users):
+    """A course with a section, for the teacher and the student."""
+    _, teacher, student = users
+    category = Category.objects.create(name="Science")
+    course = Course.objects.create(
+        category=category, code="CS101", title="Programming", is_visible=True
+    )
+    Enrolment.objects.create(user=teacher, course=course, role=TEACHER)
+    Enrolment.objects.create(user=student, course=course, role=STUDENT)
+    content.add_section(teacher, course.pk, title="Week 1", is_visible=True)
+
+
+@pytest.fixture
+def sign_in(live_server, users):
     """Sign someone in, each with their own browser session."""
-    # Created first: Django refuses database access while Playwright is running.
-    make_user("Ada", password=PASSWORD, is_admin=True)
-    make_user("Tess", password=PASSWORD)
-    make_user("Sam", password=PASSWORD)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
 
@@ -124,3 +151,54 @@ def test_core_flow(sign_in, screen):
     teacher.get_by_role("link", name="Back to Programming").click()
     teacher.get_by_role("link", name="Grades").click()
     expect(teacher.get_by_text("17.50 of 20 (87.5%)")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("screen", [DESKTOP, PHONE], ids=["desktop", "phone"])
+def test_quiz_flow(quiz_course, sign_in, screen):
+    teacher = sign_in("Tess", viewport=screen)
+    student = sign_in("Sam", viewport=screen)
+
+    # The teacher builds a quiz and shows it.
+    teacher.get_by_role("link", name="Programming").click()
+    teacher.get_by_role("link", name="Add quiz").click()
+    teacher.get_by_label("Title").fill("Capitals")
+    due = timezone.localtime() + timedelta(days=1)
+    teacher.get_by_label("Due date and time").fill(due.strftime("%Y-%m-%dT%H:%M"))
+    teacher.get_by_role("button", name="Save").click()
+    teacher.get_by_role("link", name="Add multiple choice question").click()
+    teacher.get_by_label("Question").fill("Capital of Turkey?")
+    teacher.get_by_label("Option 1", exact=True).fill("Oslo")
+    teacher.get_by_label("Option 2", exact=True).fill("Ankara")
+    teacher.get_by_label("Correct option").select_option(label="Option 2")
+    teacher.get_by_role("button", name="Save").click()
+    teacher.get_by_role("link", name="Add short answer question").click()
+    teacher.get_by_label("Question").fill("Largest city of Turkey?")
+    teacher.get_by_label("Accepted answers").fill("İstanbul")
+    teacher.get_by_label("Points").fill("3")
+    teacher.get_by_role("button", name="Save").click()
+    teacher.get_by_role("link", name="Edit quiz").click()
+    teacher.get_by_label("Visible to students").check()
+    teacher.get_by_role("button", name="Save").click()
+
+    # The student forgets a question, is warned, and sees the score.
+    student.get_by_role("link", name="Programming").click()
+    student.get_by_role("link", name="Capitals").click()
+    student.get_by_role("link", name="Take the quiz").click()
+    student.get_by_label("Ankara").check()
+    student.get_by_role("button", name="Hand in").click()
+    expect(student.get_by_role("alert")).to_contain_text("some questions have no answer")
+    assert fits_the_screen(student)
+    student.get_by_role("link", name="Question 2").click()
+    student.get_by_role("textbox", name="Largest city of Turkey?").fill("istanbul")
+    student.get_by_role("button", name="Hand in").click()
+    expect(student.get_by_text("Score: 4 of 4")).to_be_visible()
+    assert fits_the_screen(student)
+
+    # Both see it in the grades.
+    teacher.get_by_role("link", name="Back to Programming").click()
+    student.get_by_role("link", name="Back to Capitals").click()
+    student.get_by_role("link", name="Back to Programming").click()
+    for page in (teacher, student):
+        page.get_by_role("link", name="Grades").click()
+        expect(page.get_by_text("4 of 4 (100.0%)")).to_be_visible()

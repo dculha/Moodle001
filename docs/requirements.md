@@ -37,7 +37,7 @@ A user can be a teacher in one course and a student in another.
 | FR-14 | Assignments | Teacher grading with written feedback |
 | FR-18 | Gradebook | Student sees own grades; teacher sees the whole course |
 
-### In progress, now that the core flow is finished
+### Added after the core flow
 
 | ID | Area | Requirement |
 |---|---|---|

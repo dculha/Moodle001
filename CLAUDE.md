@@ -31,8 +31,9 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - In `courses`, sections and items live in `content.py` and `content_views.py`; courses and enrolment in `services.py` and `views.py`.
 - Lower modules never import higher ones. They expose hooks (`courses/hooks.py`, `assignments/hooks.py`) that higher modules register with in `AppConfig.ready()`.
 - An assignment is a `CourseItem` plus an `Assignment` row, and its URLs use the item's ID. Student actions start with `courses.policy.require_student`.
-- A quiz is a `CourseItem` plus a `Quiz` row, like an assignment. Only `quizzes.services.list_questions` and `get_question` return correct answers, and both require `require_manage`. Never send students `Option.is_correct` or accepted short answers.
-- A `Grade` belongs to an enrolment and an assignment, not to a submission. Never show a student a grade without `released_at`.
+- A quiz is a `CourseItem` plus a `Quiz` row, like an assignment. Only `quizzes.services.list_questions` and `get_question` return correct answers, and both require `require_manage`. Never send students `Option.is_correct` or accepted short answers: their pages use `StudentQuestion`, and `get_attempt` adds correct answers only after the due date.
+- `Attempt.points` is stored. Anything that changes how answers are scored must call `_score_again`.
+- A `Grade` belongs to an enrolment and an assignment, not to a submission. Quiz scores are not grades; the gradebook reads them through `quizzes.services.get_course_results`. Never show a student a grade without `released_at`.
 - Store uploads inside `files.services.file_transaction()` and serve them only with `files.services.download()` after a permission check. `media/` is private and must never be published by a web server.
 - Shared test fixtures are in `tests/conftest.py`. Two `pytest` processes at once need different `LMS_DB_NAME` values, or they clash over one test database; the named database need not exist.
 - `tests/test_core_flow.py` runs the core flow in a real browser. Create its data before Playwright starts, because Django refuses database access while it runs.

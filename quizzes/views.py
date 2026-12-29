@@ -1,13 +1,17 @@
+import re
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from courses import content
 from courses.policy import require_manage, require_view
 from courses.rendering import render_markdown
+from courses.rules import STUDENT
 
 from . import services
 from .forms import QUESTION_FORMS, QuizForm
@@ -70,9 +74,8 @@ def quiz_edit(request, course_id, item_id):
     return render(request, "courses/content_form.html", context)
 
 
-def _render_questions(request, course_id, item_id):
-    """The questions with their text as HTML, for those who manage the course."""
-    questions = services.list_questions(request.user, course_id, item_id)
+def _render(questions):
+    """The questions with their text as HTML."""
     return [
         {"question": question, "text": render_markdown(question.text)} for question in questions
     ]
@@ -89,8 +92,20 @@ def quiz_detail(request, course_id, item_id):
         "instructions": render_markdown(quiz.instructions),
     }
     if access.can_manage:
-        context["rows"] = _render_questions(request, course_id, item_id)
+        questions = services.list_questions(request.user, course_id, item_id)
+        context["rows"] = _render(questions)
         context["question_types"] = QuestionType.choices
+        context["results"] = services.list_results(request.user, course_id, item_id)
+    if access.role == STUDENT:
+        attempts = list(services.list_own_attempts(request.user, course_id, item_id))
+        context["is_student"] = True
+        context["attempts"] = attempts
+        context["best"] = max((attempt.points for attempt in attempts), default=None)
+        context["attempts_left"] = quiz.max_attempts - len(attempts)
+        try:
+            services.get_quiz_form(request.user, course_id, item_id)
+        except ValidationError as error:
+            context["closed_reason"] = error.messages[0]
     return render(request, "quizzes/quiz_detail.html", context)
 
 
@@ -102,9 +117,80 @@ def quiz_preview(request, course_id, item_id):
         "course": course,
         "quiz": quiz,
         "instructions": render_markdown(quiz.instructions),
-        "rows": _render_questions(request, course_id, item_id),
+        "rows": _render(services.preview_questions(request.user, course_id, item_id)),
     }
     return render(request, "quizzes/quiz_preview.html", context)
+
+
+# Taking a quiz
+
+
+@require_http_methods(["GET", "POST"])
+@never_cache
+def quiz_take(request, course_id, item_id):
+    ids = course_id, item_id
+    context = {}
+    answers = {}
+    if request.method == "POST":
+        answers = {
+            int(name.removeprefix("question-")): value
+            for name, value in request.POST.items()
+            if re.fullmatch(r"question-[0-9]{1,18}", name)
+        }
+        used = request.POST.get("used", "")
+        try:
+            attempt = services.hand_in(
+                request.user,
+                *ids,
+                answers=answers,
+                seen_version=request.POST.get("version"),
+                seen_used=int(used) if re.fullmatch(r"[0-9]{1,3}", used) else -1,
+                blank_warned="blank_warned" in request.POST,
+            )
+        except services.AlreadyHandedIn as error:
+            messages.info(request, error.messages[0])
+            return _to_quiz(*ids)
+        except services.Unanswered as error:
+            context = {"error": error.messages[0], "is_unanswered": True}
+        except services.QuizClosed:
+            pass  # reported below
+        except ValidationError as error:
+            context = {"error": error.messages[0]}
+        else:
+            messages.success(request, "Your answers were handed in.")
+            return redirect("attempt_detail", *ids, attempt.pk)
+    try:
+        form = services.get_quiz_form(request.user, *ids)
+    except ValidationError as error:
+        note = "Nothing was saved. " if request.method == "POST" else ""
+        messages.error(request, note + error.messages[0])
+        return _to_quiz(*ids)
+    rows = _render(form.questions)
+    for row in rows:
+        row["answer"] = answers.get(row["question"].pk, "").strip()
+    context |= {
+        "course_id": course_id,
+        "form": form,
+        "quiz": form.quiz,
+        "attempts_left": form.quiz.max_attempts - form.used,
+        "instructions": render_markdown(form.quiz.instructions),
+        "rows": rows,
+    }
+    return render(request, "quizzes/quiz_take.html", context)
+
+
+@require_GET
+@never_cache
+def attempt_detail(request, course_id, item_id, attempt_id):
+    details = services.get_attempt(request.user, course_id, item_id, attempt_id)
+    for row in details.rows:
+        row["text"] = render_markdown(row["question"].text)
+    context = {
+        "course_id": course_id,
+        "details": details,
+        "is_own": details.attempt.enrolment.user_id == request.user.pk,
+    }
+    return render(request, "quizzes/attempt_detail.html", context)
 
 
 # Questions
@@ -138,7 +224,11 @@ def question_edit(request, course_id, item_id, question_id):
     quiz = services.get_quiz(request.user, course_id, item_id)
     question = services.get_question(request.user, course_id, item_id, question_id)
     form_class = QUESTION_FORMS[question.type]
-    form = form_class(request.POST or None, initial=form_class.get_initial(question))
+    form = form_class(
+        request.POST or None,
+        initial=form_class.get_initial(question),
+        fixed_options=len(question.options.all()) if quiz.has_attempts else None,
+    )
     if form.is_valid():
         try:
             services.update_question(
@@ -147,7 +237,8 @@ def question_edit(request, course_id, item_id, question_id):
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            messages.success(request, "The question was saved.")
+            note = " All attempts were scored again." if quiz.has_attempts else ""
+            messages.success(request, f"The question was saved.{note}")
             return _to_quiz(course_id, item_id, f"#question-{question_id}")
     heading = f"Edit {question.get_type_display().lower()} question"
     context = {"course": course, "quiz": quiz, "form": form, "heading": heading}

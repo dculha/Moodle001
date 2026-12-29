@@ -56,6 +56,8 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 35. **Short answers:** the teacher lists the accepted answers. Capitals and extra spaces do not matter, and I, İ, ı and i count as the same letter.
 36. **Attempts:** a quiz allows 1 to 10, and the best one counts. None are accepted after the due date.
 37. **Handing in a quiz:** all questions are on one page and nothing is saved before that. The student is warned once about unanswered questions, which score 0.
-38. **Quiz feedback:** students see their score at once, and the correct answers only after the due date.
-39. **Changing a quiz with attempts:** questions cannot be added, removed or given other points. Wording and correct answers can be changed, and every attempt is then scored again. The quiz can be hidden but not deleted.
+38. **Quiz feedback:** students see their score at once. Which answers were right, and the correct ones, show only after the due date.
+39. **Changing a quiz with attempts:** questions cannot be added, removed or given other points. Wording, order and correct answers can be changed, and every attempt is then scored again. A choice question keeps its number of options. The quiz can be hidden but not deleted.
 40. **Quizzes in the total:** scores of visible quizzes count without being released. After the due date, a quiz that was not taken counts as 0.
+41. **Quiz changed while open:** if the teacher changes what a student sees while they take the quiz, nothing is saved and the student is shown the new version with their answers kept. A change to only the correct answers is not mentioned, because that would give them away.
+42. **Submitting twice:** sending the same quiz page twice, for example with a double click, uses one attempt.

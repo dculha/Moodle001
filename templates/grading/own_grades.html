@@ -3,24 +3,24 @@
 {% block content %}
 <p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>
 <h1>Your grades</h1>
-{% if rows %}
+{% if cells %}
 <p><strong>Course total:</strong> {% include "grading/total.html" %}</p>
-<p>The total counts graded assignments only.</p>
+<p>The total counts graded assignments and quizzes. After its due date, a quiz that you did not take counts as 0.</p>
 <div class="table-responsive position-relative">
   <table class="table">
-    <thead><tr><th scope="col">Assignment</th><th scope="col">Points</th><th scope="col">Feedback</th></tr></thead>
+    <thead><tr><th scope="col">Assignment or quiz</th><th scope="col">Points</th><th scope="col">Feedback</th></tr></thead>
     <tbody>
-      {% for row in rows %}
+      {% for cell in cells %}
       <tr>
-        <th scope="row"><a href="{% url 'assignment_detail' course.pk row.assignment.item_id %}">{{ row.assignment.item.title }}</a></th>
-        <td>{% if row.grade %}{{ row.grade.points|floatformat:-2 }} of {{ row.assignment.max_points }}{% else %}No grade yet{% endif %}</td>
-        <td class="text-break">{{ row.grade.feedback|linebreaksbr }}</td>
+        <th scope="row"><a href="{% if cell.column.is_quiz %}{% url 'quiz_detail' course.pk cell.column.item.pk %}{% else %}{% url 'assignment_detail' course.pk cell.column.item.pk %}{% endif %}">{{ cell.column.item.title }}</a></th>
+        <td>{% if cell.points is not None %}{{ cell.points|floatformat:-2 }} of {{ cell.column.work.max_points }}{% elif cell.column.is_quiz %}No score yet{% else %}No grade yet{% endif %}</td>
+        <td class="text-break">{{ cell.grade.feedback|linebreaksbr }}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 {% else %}
-<p>There are no assignments yet.</p>
+<p>There are no assignments or quizzes yet.</p>
 {% endif %}
 {% endblock %}

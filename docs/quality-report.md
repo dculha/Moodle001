@@ -1,6 +1,6 @@
 # Quality report
 
-Measured on 29 December 2026, at the end of M6.
+Measured on 29 December 2026, at the end of M6. Performance was measured again at the end of M8, with quizzes.
 
 | ID | Target | Result |
 |---|---|---|
@@ -14,19 +14,22 @@ Measured on 29 December 2026, at the end of M6.
 
 ## Performance (NFR-1)
 
-`loadtest/run.py` starts the site with Gunicorn, without debug mode, and lets Locust act as 50 people for one minute: 44 students, 5 teachers and an admin. All sign in during the first 5 seconds, then wait 1 to 5 seconds between clicks. The database holds 500 users, 20 courses, 13,368 submissions and 10,053 grades. Every student and teacher works in the same course, which has 100 students and 15 assignments.
+`loadtest/run.py` starts the site with Gunicorn, without debug mode, and lets Locust act as 50 people for one minute: 44 students, 5 teachers and an admin. All sign in during the first 5 seconds, then wait 1 to 5 seconds between clicks. The database holds 500 users, 20 courses, 13,368 submissions, 10,053 grades and 7,440 quiz attempts. Every student and teacher works in the same course, which has 100 students, 15 assignments and 3 quizzes of 10 questions.
 
 | Page | Requests | Average | 95% within |
 |---|---|---|---|
-| Signing in | 50 | 155 ms | 170 ms |
-| Saving a grade | 22 | 88 ms | 110 ms |
-| Submitting a 0.5 MB file | 54 | 85 ms | 100 ms |
-| Gradebook with 100 students | 14 | 81 ms | 96 ms |
-| Assignment page (student) | 158 | 56 ms | 72 ms |
-| Course page | 401 | 27 ms | 49 ms |
-| **All requests** | **1,202** | **39 ms** | **98 ms** |
+| Signing in | 50 | 157 ms | 179 ms |
+| Saving a grade | 25 | 85 ms | 110 ms |
+| Submitting a 0.5 MB file | 52 | 82 ms | 110 ms |
+| Gradebook with 100 students | 3 | 94 ms | 96 ms |
+| Handing in a quiz | 47 | 68 ms | 87 ms |
+| Assignment page (student) | 135 | 54 ms | 71 ms |
+| Course page | 404 | 27 ms | 45 ms |
+| **All requests** | **1,285** | **39 ms** | **98 ms** |
 
-No request failed, and the slowest took 172 ms. No page needed to be made faster.
+No request failed, and the slowest took 179 ms. No page needed to be made faster.
+
+An earlier run in M8 was just as fast, but 2 of its 1,310 requests were lost. Gunicorn closed idle connections after 2 seconds, and a click at that moment got no answer. With clicks timed at that moment, 36 of 1,502 were lost, and none after the time was set to 75 seconds in `gunicorn.conf.py`.
 
 **Limits:** the site, the database and the simulated users shared one Mac mini with 10 processor cores and 24 GB of memory. There was no network delay and no HTTPS. A smaller server would be slower. Pages with few requests, such as the gradebook, are less precisely measured.
 
@@ -54,7 +57,7 @@ A rehearsal with the load test's data (96 MB, 100 files) took 0.3 seconds to bac
 - each page has one main heading and a title that tells it apart
 - a mistake in a form is tied to its field
 
-`tests/test_core_flow.py` runs the whole core flow at desktop and at phone size.
+`tests/test_core_flow.py` runs the whole core flow, and building and taking a quiz, at desktop and at phone size.
 
 Found and fixed in M6:
 
@@ -68,12 +71,14 @@ Checked by eye: the two fields that axe could not judge (dark text on white), th
 
 ### Still to do: a screen reader check
 
-About 15 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Command+F5. Control+Option (VO) with the arrow keys moves through the page.
+About 20 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Command+F5. Control+Option (VO) with the arrow keys moves through the page.
 
 1. **Sign in** with a wrong password. Is the error read out, or easy to find?
 2. **Open a course.** Press VO+U and look at the headings and links. Does each link make sense by itself, such as "Edit, Week 1"?
 3. **Submit work** as a student without entering anything, then with text. Are the field names, the error and the confirmation clear?
 4. **Grade that work** as a teacher and enter too many points. Is the error read together with the Points field?
 5. **Open the gradebook** and move through the table with VO and the arrow keys. Are the student and the assignment read with each grade?
+
+6. **Take a quiz** as a student and leave a question open. Is each question read with its options, and is the warning read out?
 
 Note the date and any problems here.

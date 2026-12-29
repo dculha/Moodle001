@@ -12,14 +12,28 @@
   <li><strong>Maximum points:</strong> {{ quiz.max_points }}</li>
 </ul>
 {{ instructions }}
-{% if not access.can_manage %}
-<p>This quiz cannot be taken yet.</p>
+{% if is_student %}
+<h2>Your attempts</h2>
+{% if attempts %}
+<p><strong>Your score: {{ best }} of {{ quiz.max_points }}</strong></p>
+<ul>
+  {% for attempt in attempts %}<li><a href="{% url 'attempt_detail' course.pk item.pk attempt.pk %}">Attempt {{ forloop.counter }}</a>: {{ attempt.points }} of {{ quiz.max_points }}, {{ attempt.submitted_at|date:"j F Y, H:i" }}</li>{% endfor %}
+</ul>
+{% else %}<p>You have not taken this quiz.</p>{% endif %}
+{% if closed_reason %}
+<p>{{ closed_reason }}</p>
 {% else %}
+<p><a class="btn btn-primary" href="{% url 'quiz_take' course.pk item.pk %}">{% if attempts %}Try again{% else %}Take the quiz{% endif %}</a></p>
+<p>Attempts left: {{ attempts_left }}</p>
+{% endif %}
+{% endif %}
+{% if access.can_manage %}
 <div class="d-flex flex-wrap gap-2 mb-4">
   {% if access.can_change %}<a class="btn btn-outline-primary" href="{% url 'quiz_edit' course.pk item.pk %}">Edit quiz</a>{% endif %}
   {% if rows %}<a class="btn btn-outline-primary" href="{% url 'quiz_preview' course.pk item.pk %}">Preview</a>{% endif %}
 </div>
 <h2>Questions</h2>
+{% if quiz.has_attempts %}<p>Students have taken this quiz, so questions cannot be added or removed, and their points are fixed. If you correct a question, all attempts are scored again.</p>{% endif %}
 {% for row in rows %}
 {% with question=row.question number=forloop.counter %}
 <section class="card mb-3" id="question-{{ question.pk }}" aria-labelledby="question-title-{{ question.pk }}">
@@ -33,7 +47,7 @@
       <a class="btn btn-sm btn-outline-primary" href="{% url 'question_edit' course.pk item.pk question.pk %}">Edit<span class="visually-hidden"> question {{ number }}</span></a>
       {% if not forloop.first %}<form method="post" action="{% url 'question_move_up' course.pk item.pk question.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Move up<span class="visually-hidden">: question {{ number }}</span></button></form>{% endif %}
       {% if not forloop.last %}<form method="post" action="{% url 'question_move_down' course.pk item.pk question.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Move down<span class="visually-hidden">: question {{ number }}</span></button></form>{% endif %}
-      <a class="btn btn-sm btn-outline-danger" href="{% url 'question_delete' course.pk item.pk question.pk %}">Delete<span class="visually-hidden"> question {{ number }}</span></a>
+      {% if not quiz.has_attempts %}<a class="btn btn-sm btn-outline-danger" href="{% url 'question_delete' course.pk item.pk question.pk %}">Delete<span class="visually-hidden"> question {{ number }}</span></a>{% endif %}
     </div>
     {% endif %}
   </div>
@@ -49,10 +63,33 @@
 {% empty %}
 <p>There are no questions yet.</p>
 {% endfor %}
-{% if access.can_change %}
+{% if access.can_change and not quiz.has_attempts %}
 <div class="d-flex flex-wrap gap-2">
   {% for value, label in question_types %}<a class="btn btn-outline-primary" href="{% url 'question_create' course.pk item.pk value %}">Add {{ label|lower }} question</a>{% endfor %}
 </div>
+{% endif %}
+<h2 class="mt-4" id="results">Results</h2>
+{% if results %}
+<div class="table-responsive position-relative">
+  <table class="table align-middle">
+    <thead><tr><th scope="col">Student</th><th scope="col">Best score</th><th scope="col">Attempts</th></tr></thead>
+    <tbody>
+      {% for row in results %}
+      <tr>
+        <td>{{ row.enrolment.user.name }}{% if not row.enrolment.is_active %} <span class="badge text-bg-secondary">Unenrolled</span>{% endif %}</td>
+        <td>{% if row.attempts %}{{ row.best }} of {{ quiz.max_points }}{% else %}Not taken{% endif %}</td>
+        <td>
+          <div class="d-flex flex-wrap column-gap-3">
+            {% for attempt in row.attempts %}<a href="{% url 'attempt_detail' course.pk item.pk attempt.pk %}">Attempt {{ forloop.counter }}<span class="visually-hidden"> of {{ row.enrolment.user.name }}</span>: {{ attempt.points }}</a>{% endfor %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>No students are enrolled yet.</p>
 {% endif %}
 {% endif %}
 {% endwith %}

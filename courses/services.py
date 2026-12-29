@@ -259,7 +259,8 @@ def turn_off_join_code(actor, course_id):
 @transaction.atomic
 def join_course(actor, code):
     """Enrol the actor as a student. Every code that does not work gives the same
-    message, so that it reveals nothing about the course."""
+    message, so that it reveals nothing about the course. Only people who are or
+    were in the course learn more, because they know it already."""
     code = normalise_join_code(code)
     # Locked like every change to a course. After waiting for the lock, the
     # database checks these conditions again.

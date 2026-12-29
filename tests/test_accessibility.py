@@ -179,6 +179,8 @@ def people():
         url("profile"),
         url("password_change"),
         url("join"),
+        url("deadlines"),
+        url("past_deadlines"),
         url("course_detail", course.pk),
         url("course_grades", course.pk),
         url("item_detail", course.pk, items["page"]),

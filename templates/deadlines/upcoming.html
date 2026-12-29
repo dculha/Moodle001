@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Deadlines – LMS{% endblock %}
+{% block content %}
+<h1>Deadlines</h1>
+<p class="d-flex flex-wrap column-gap-3"><a href="{% url 'dashboard' %}">Back to your courses</a> <a href="{% url 'past_deadlines' %}">Past deadlines</a></p>
+{% if overdue %}
+<h2 class="h4 mt-4">Overdue</h2>
+<p>You can still hand in this work. It will be marked as late.</p>
+<ul class="list-group">
+  {% for deadline in overdue %}{% include "deadlines/entry.html" with with_date=True %}{% endfor %}
+</ul>
+{% endif %}
+{% include "deadlines/days.html" with deadlines=upcoming %}
+{% if not upcoming %}<p class="mt-4">There are no upcoming deadlines.</p>{% endif %}
+{% endblock %}

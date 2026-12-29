@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Past deadlines – LMS{% endblock %}
+{% block content %}
+<h1>Past deadlines</h1>
+<p><a href="{% url 'deadlines' %}">Upcoming deadlines</a></p>
+{% include "deadlines/days.html" with deadlines=page.object_list %}
+{% if not page.object_list %}<p>There are no past deadlines.</p>{% endif %}
+<div class="mt-3">{% include "includes/pagination.html" %}</div>
+{% endblock %}

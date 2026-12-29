@@ -17,6 +17,7 @@
 | UC-13 | View the log | Admin, teacher | Every listed change appears with who, when, whom, before and after; refused changes do not; admins see everything, teachers their own courses, students nothing |
 | UC-14 | Announce news | Teacher, student | Teachers and admins post, edit and delete; everyone who can open the course reads them there and, while recent, on the dashboard; nobody else learns of them |
 | UC-15 | Join a course | Any user, teacher | Teachers and admins turn a code on, replace it and turn it off; whoever enters it becomes a student at once; codes that do not work reveal nothing |
+| UC-16 | See deadlines | Student, teacher | Due dates of all the user's courses in one list, soonest first; students see what still needs work, and nothing that they cannot open |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -75,3 +76,7 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 51. **Join codes:** each course can have one, off by default. It is random, 10 characters long and without look-alikes such as O and 0. Capitals, spaces and dashes do not matter. Replacing it or turning it off stops the old one at once, and students who joined stay.
 52. **Joining:** takes effect at once and always as a student. It works only while the course is visible and not archived. Every code that does not work gives the same message, so that it reveals nothing about the course. It is logged as an enrolment.
 53. **After unenrolment:** a code no longer works for that user. A teacher or admin has to enrol them again, because removing a student would otherwise have no effect. With a working code, the user is told so. This shows that the code works, but they already know the course and still cannot join.
+54. **Deadlines:** the due dates of assignments and quizzes in the user's courses that are not archived, grouped by day. Past ones have their own page. Students see only what they can open. Teachers see hidden items too, marked as such, and no status.
+55. **What needs work:** an assignment until it is submitted or graded, and a quiz until its first attempt, even if attempts are left. "Graded" shows before release, but not the points.
+56. **Overdue:** a missed assignment that accepts late work stays at the top until it is submitted or graded.
+57. **Deadlines on the dashboard:** the next 5 within 14 days, for students only what needs work. Overdue work is only counted there, so that old work does not push out what comes next.

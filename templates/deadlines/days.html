@@ -1,0 +1,7 @@
+{% regroup deadlines by day as days %}
+{% for day in days %}
+<h2 class="h4 mt-4">{% if day.grouper == today %}Today, {% endif %}{{ day.grouper|date:"l j F Y" }}</h2>
+<ul class="list-group">
+  {% for deadline in day.list %}{% include "deadlines/entry.html" with with_date=False %}{% endfor %}
+</ul>
+{% endfor %}

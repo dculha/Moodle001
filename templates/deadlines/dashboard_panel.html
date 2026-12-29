@@ -1,0 +1,12 @@
+{% if enrolments %}
+<h2 class="mt-4">Deadlines</h2>
+{% if entries.overdue_count %}<p>You have {{ entries.overdue_count }} overdue assignment{{ entries.overdue_count|pluralize }} that you can still hand in.</p>{% endif %}
+{% if entries.soon %}
+<ul class="list-group mb-2">
+  {% for deadline in entries.soon %}{% include "deadlines/entry.html" with with_date=True %}{% endfor %}
+</ul>
+{% else %}
+<p>Nothing needs your attention in the next 14 days.</p>
+{% endif %}
+<a href="{% url 'deadlines' %}">All deadlines</a>
+{% endif %}

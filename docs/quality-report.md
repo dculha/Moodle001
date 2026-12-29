@@ -1,6 +1,6 @@
 # Quality report
 
-Measured on 29 December 2026, at the end of M6. Performance was measured again at the end of M10, with quizzes, the log and announcements.
+Measured on 29 December 2026, at the end of M6. Performance was measured again at the end of M12, with quizzes, the log, announcements and deadlines.
 
 | ID | Target | Result |
 |---|---|---|
@@ -18,18 +18,19 @@ Measured on 29 December 2026, at the end of M6. Performance was measured again a
 
 | Page | Requests | Average | 95% within |
 |---|---|---|---|
-| Signing in | 50 | 162 ms | 180 ms |
-| Gradebook with 100 students | 9 | 88 ms | 97 ms |
-| Saving a grade | 15 | 87 ms | 110 ms |
-| Submitting a 0.5 MB file | 53 | 82 ms | 100 ms |
-| Log of all changes | 11 | 69 ms | 79 ms |
-| Handing in a quiz | 60 | 67 ms | 91 ms |
-| Assignment page (student) | 110 | 56 ms | 74 ms |
-| Course page | 371 | 30 ms | 47 ms |
-| Dashboard | 78 | 23 ms | 30 ms |
-| **All requests** | **1,307** | **41 ms** | **96 ms** |
+| Signing in | 50 | 171 ms | 190 ms |
+| Saving a grade | 19 | 89 ms | 120 ms |
+| Gradebook with 100 students | 10 | 84 ms | 107 ms |
+| Submitting a 0.5 MB file | 47 | 82 ms | 110 ms |
+| Log of all changes | 6 | 63 ms | 78 ms |
+| Handing in a quiz | 48 | 63 ms | 80 ms |
+| Assignment page (student) | 128 | 53 ms | 70 ms |
+| Dashboard | 78 | 36 ms | 51 ms |
+| Course page | 360 | 32 ms | 51 ms |
+| Deadlines | 42 | 31 ms | 42 ms |
+| **All requests** | **1,296** | **42 ms** | **100 ms** |
 
-No request failed, and the slowest took 182 ms. No page needed to be made faster.
+No request failed, and the slowest took 239 ms. Collecting deadlines made the dashboard 13 ms slower than in M10. No page needed to be made faster.
 
 An earlier run in M8 was just as fast, but 2 of its 1,310 requests were lost. Gunicorn closed idle connections after 2 seconds, and a click at that moment got no answer. With clicks timed at that moment, 36 of 1,502 were lost, and none after the time was set to 75 seconds in `gunicorn.conf.py`.
 
@@ -73,7 +74,7 @@ Checked by eye: the two fields that axe could not judge (dark text on white), th
 
 ### Still to do: a screen reader check
 
-About 20 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Command+F5. Control+Option (VO) with the arrow keys moves through the page.
+About 25 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Command+F5. Control+Option (VO) with the arrow keys moves through the page.
 
 1. **Sign in** with a wrong password. Is the error read out, or easy to find?
 2. **Open a course.** Press VO+U and look at the headings and links. Does each link make sense by itself, such as "Edit, Week 1"?
@@ -82,5 +83,8 @@ About 20 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Comm
 5. **Open the gradebook** and move through the table with VO and the arrow keys. Are the student and the assignment read with each grade?
 
 6. **Take a quiz** as a student and leave a question open. Is each question read with its options, and is the warning read out?
+7. **Open the deadlines** from the dashboard. Is each title read with its status, course and time?
+8. **Open an announcement** from the dashboard. Are the title, author and date clear?
+9. **Join a course** with a wrong code. Is the error read together with the Code field?
 
 Note the date and any problems here.

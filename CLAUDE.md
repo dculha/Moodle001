@@ -24,7 +24,7 @@ PostgreSQL 17 must be running locally with a role `lms` (password `lms`, `CREATE
 
 A modular monolith with server-rendered pages. `docs/` is the source of truth: `requirements.md` (scope), `use-cases.md` (acceptance criteria and agreed rules), `domain-model.md` (entities and invariants), `architecture.md` (modules, layers, decisions), `quality-report.md` (measured results). Update these when a decision changes.
 
-- Each module is a Django app. They are `audit`, `identity`, `files`, `courses`, `announcements`, `assignments`, `quizzes` and `grading`. Dependencies go one way, as listed in `architecture.md`.
+- Each module is a Django app. They are `audit`, `identity`, `files`, `courses`, `announcements`, `assignments`, `quizzes`, `grading` and `deadlines`. Dependencies go one way, as listed in `architecture.md`.
 - Permission checks and transactions belong in the application layer, not in views or templates. Domain rules are plain functions or classes testable without a database.
 - `LoginRequiredMiddleware` protects every page; mark public views with `login_not_required`. Role checks go through `identity/policy.py`, called from each app's `services.py`; domain rules go in `rules.py`.
 - Anything inside a course goes through `courses/policy.py`: `require_view`, `require_manage` or, for writes, `require_change` inside a transaction (it locks the course and refuses archived ones). Users who may not see a course get 404, not 403.

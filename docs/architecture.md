@@ -18,12 +18,13 @@ Each module is a Django app.
 | **Assignments** | Assignment, Submission | Courses, Files, Audit |
 | **Quizzes** | Quiz, Question, Option, Attempt, Answer | Courses, Audit |
 | **Grading** | Grade, release, course totals | Courses, Assignments, Quizzes, Audit |
+| **Deadlines** | Nothing; collects due dates | Courses, Assignments, Quizzes, Grading |
 
 Dependencies go one way only. Where a module needs an answer from one built on top of it, it defines a small hook in `hooks.py` that the other fills in at startup:
 
 - Courses asks "does this enrolment have work?" before changing a role, and which pages handle assignment and quiz items. Assignments and Quizzes answer.
 - Courses shows links on the course page for modules above it. Grading adds "Grades".
-- Courses leaves room for panels on the course page and the dashboard. Announcements fills both.
+- Courses leaves room for panels on the course page and the dashboard. Announcements fills both, and Deadlines the dashboard.
 - Assignments asks "is this graded?" before accepting work, whether a new maximum grade is allowed, and for the grades to show on its pages. Grading answers.
 
 ## Layers within a module

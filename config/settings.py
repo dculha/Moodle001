@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "identity",
     "files",
     "courses",
+    "deadlines",  # before announcements, so that it comes first on the dashboard
     "announcements",
     "assignments",
     "quizzes",

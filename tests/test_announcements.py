@@ -183,7 +183,7 @@ def test_number_of_queries_does_not_grow(
     client = as_user(student)
     with django_assert_max_num_queries(8):
         client.get(url("announcement_list", course.pk))
-    with django_assert_max_num_queries(6):
+    with django_assert_max_num_queries(12):
         client.get(url("dashboard"))
 
 

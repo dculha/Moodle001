@@ -80,6 +80,10 @@ class Student(Person):
         self.open("/dashboard/", "Recent announcements", name="Dashboard")
 
     @task(2)
+    def view_deadlines(self):
+        self.open("/deadlines/", "Not submitted", name="Deadlines")
+
+    @task(2)
     def read_announcements(self):
         self.open(f"{self.course}announcements/", "Some <strong>news", name="Announcements")
 

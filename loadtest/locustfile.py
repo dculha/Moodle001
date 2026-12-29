@@ -111,7 +111,7 @@ class Student(Person):
 
     @task(3)
     def view_grades(self):
-        self.open(f"{self.course}grades/", "Course total", name="Own grades")
+        self.open(f"{self.course}grades/", "Your result", name="Own grades")
 
     @task(2)
     def submit(self):
@@ -160,7 +160,7 @@ class Teacher(Person):
 
     @task(2)
     def view_gradebook(self):
-        self.open(f"{self.course}grades/", "Total", name="Gradebook, 100 students")
+        self.open(f"{self.course}grades/", "Weights: ", name="Gradebook, 100 students")
 
     @task(1)
     def view_quiz_results(self):

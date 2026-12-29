@@ -5,6 +5,7 @@ Saving a grade and handing in work both lock the course, so they cannot overlap.
 
 from dataclasses import dataclass
 from decimal import Decimal
+from hashlib import sha256
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -23,8 +24,8 @@ from courses.rules import STUDENT
 from quizzes.models import Attempt, Quiz
 from quizzes.services import get_course_results, list_course_quizzes
 
-from .models import Grade
-from .rules import calculate_total, check_points
+from .models import CategorisedItem, Grade, GradeCategory
+from .rules import calculate_total, calculate_weighted_total, check_points, check_weights
 
 
 class WorkChanged(ValidationError):
@@ -178,6 +179,7 @@ class Column:
 
     work: Assignment | Quiz
     is_quiz: bool
+    category: GradeCategory | None
 
     @property
     def item(self):
@@ -209,18 +211,24 @@ def get_own_grades(actor, course_id):
     course, access = require_view(actor, course_id)
     if access.role != STUDENT:
         raise PermissionDenied("Only a student of this course has grades.")
-    columns = [column for column in _list_columns(course) if column.is_visible]
+    categories = list_categories(course)
+    columns = [column for column in _list_columns(course, categories) if column.is_visible]
     # The student may have been unenrolled since the check.
     enrolment = get_object_or_404(course.enrolments, user_id=actor.pk, is_active=True)
     cells = _get_cells(columns, [enrolment], Q(released_at__isnull=False))[enrolment]
-    return {"cells": cells, "total": _get_total(cells)}
+    return {
+        "cells": cells,
+        "total": _get_total(cells, categories),
+        "categories": _get_category_totals(cells, categories),
+    }
 
 
 def get_gradebook(actor, course_id):
     """Every student by every assignment and quiz. Former students are included
     if they have work or grades."""
     course, _ = require_manage(actor, course_id)
-    columns = _list_columns(course)
+    categories = list_categories(course)
+    columns = _list_columns(course, categories)
     with_work = Q()
     for model in (Submission, Attempt, Grade):
         work = model.objects.filter(enrolment__course=course)
@@ -232,20 +240,28 @@ def get_gradebook(actor, course_id):
         .order_by("user__name", "pk")
     )
     rows = [
-        {"enrolment": enrolment, "cells": cells, "total": _get_total(cells)}
+        {"enrolment": enrolment, "cells": cells, "total": _get_total(cells, categories)}
         for enrolment, cells in _get_cells(columns, enrolments, Q()).items()
     ]
-    return {"columns": columns, "rows": rows}
+    left_out = [column for column in columns if categories and not column.category]
+    return {"columns": columns, "rows": rows, "categories": categories, "left_out": left_out}
 
 
-def _list_columns(course):
+def _list_columns(course, categories):
     """In the order of the course page."""
+    by_item = {}
+    if categories:
+        by_pk = {category.pk: category for category in categories}
+        by_item = {
+            row.item_id: by_pk.get(row.category_id)
+            for row in CategorisedItem.objects.filter(category__in=categories)
+        }
     assignments = Assignment.objects.filter(item__section__course=course).select_related(
         "item__section"
     )
     columns = [
-        *(Column(assignment, is_quiz=False) for assignment in assignments),
-        *(Column(quiz, is_quiz=True) for quiz in list_course_quizzes(course)),
+        *(Column(work, False, by_item.get(work.item_id)) for work in assignments),
+        *(Column(work, True, by_item.get(work.item_id)) for work in list_course_quizzes(course)),
     ]
     return sorted(columns, key=lambda column: (column.item.section.position, column.item.position))
 
@@ -273,9 +289,147 @@ def _get_cells(columns, enrolments, which_grades):
     }
 
 
-def _get_total(cells):
+def _get_total(cells, categories):
+    if not categories:
+        return _add_up(cells)
+    return calculate_weighted_total(
+        (category.weight, total) for category, total in _get_category_totals(cells, categories)
+    )
+
+
+def _get_category_totals(cells, categories):
+    return [
+        (category, _add_up(cell for cell in cells if cell.column.category == category))
+        for category in categories
+    ]
+
+
+def _add_up(cells):
     return calculate_total(
         (cell.points, cell.column.work.max_points) for cell in cells if cell.counts
+    )
+
+
+# Weights
+
+
+class WeightsChanged(ValidationError):
+    """Someone else changed the weights after the teacher opened the page."""
+
+    def __init__(self):
+        super().__init__(
+            "Nothing was saved, because someone changed the weights or categories after "
+            "you opened this page. It now shows them as they are."
+        )
+
+
+@dataclass(frozen=True)
+class Weighting:
+    categories: list[GradeCategory]
+    columns: list[Column]
+
+    @property
+    def version(self):
+        """Identifies the weights and categories that were shown."""
+        shown = (
+            [(category.pk, category.name, category.weight) for category in self.categories],
+            sorted((c.item.pk, c.category.pk) for c in self.columns if c.category),
+        )
+        return sha256(repr(shown).encode()).hexdigest()
+
+
+def list_categories(course):
+    """The caller must have checked that the actor may see the course's grades."""
+    return list(course.grade_categories.order_by("pk"))
+
+
+def get_weighting(actor, course_id):
+    course, _ = require_manage(actor, course_id)
+    return _find_weighting(course)
+
+
+def _find_weighting(course):
+    categories = list_categories(course)
+    return Weighting(categories, _list_columns(course, categories))
+
+
+@transaction.atomic
+def save_weights(actor, course_id, rows, *, seen_version):
+    """`rows` holds a name and a weight, or None to remove the category, for each
+    present category in order, and after those the new ones."""
+    course, _ = require_change(actor, course_id)
+    weighting = _find_weighting(course)
+    present = weighting.categories
+    wanted = [row for row in rows if row]
+    # First, so that a double click is not mistaken for someone else's change.
+    if wanted == [(category.name, category.weight) for category in present]:
+        return
+    if seen_version != weighting.version:
+        raise WeightsChanged
+    check_weights(wanted)
+    old = ", ".join(map(str, present))
+    rows = list(rows) + [None] * (len(present) - len(rows))
+    removed = [category for category, row in zip(present, rows, strict=False) if not row]
+    entries = [
+        _build_category_entry(actor, course, column, None)
+        for column in weighting.columns
+        if column.category in removed
+    ]
+    for category, row in zip(present, rows, strict=False):
+        if row:
+            category.name, category.weight = row
+            category.save(update_fields=["name", "weight"])
+        else:
+            category.delete()  # its items are then without a category
+    GradeCategory.objects.bulk_create(
+        GradeCategory(course=course, name=row[0], weight=row[1])
+        for row in rows[len(present) :]
+        if row
+    )
+    new = ", ".join(map(str, list_categories(course)))
+    changed = audit.build(actor, Action.WEIGHTS_CHANGED, course=course, old=old, new=new)
+    audit.record_all([changed, *entries])
+
+
+@transaction.atomic
+def save_item_categories(actor, course_id, wanted, *, seen_version):
+    """`wanted` maps item IDs to category IDs, or to None for no category."""
+    course, _ = require_change(actor, course_id)
+    weighting = _find_weighting(course)
+    changes = [
+        (column, wanted[column.item.pk])
+        for column in weighting.columns
+        if column.item.pk in wanted
+        and wanted[column.item.pk] != (column.category.pk if column.category else None)
+    ]
+    if not changes:
+        return
+    categories = {category.pk: category for category in weighting.categories}
+    if seen_version != weighting.version or any(
+        pk is not None and pk not in categories for _, pk in changes
+    ):
+        raise WeightsChanged
+    for column, pk in changes:
+        if pk is None:
+            CategorisedItem.objects.filter(item=column.item).delete()
+        else:
+            CategorisedItem.objects.update_or_create(
+                item=column.item, defaults={"category": categories[pk]}
+            )
+    audit.record_all(
+        _build_category_entry(actor, course, column, categories.get(pk))
+        for column, pk in changes
+    )
+
+
+def _build_category_entry(actor, course, column, category):
+    return audit.build(
+        actor,
+        Action.CATEGORY_CHANGED,
+        course=course,
+        item=column.item.title,
+        old=column.category.name if column.category else "",
+        new=category.name if category else "",
     )
 
 

@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from courses.policy import require_manage, require_view
 
 from . import services
-from .forms import GradeForm
+from .forms import GradeForm, ItemCategoriesForm, WeightsForm
 
 
 @require_GET
@@ -90,3 +90,47 @@ def release_grades(request, course_id, item_id):
             plural = "grade was" if count == 1 else "grades were"
             messages.success(request, f"{count} {plural} released.")
     return redirect("assignment_detail", course_id, item_id)
+
+
+@require_http_methods(["GET", "POST"])
+def grade_weights(request, course_id):
+    """Two forms on one page: the categories, and the category of each item."""
+    course, access = require_manage(request.user, course_id)
+    weighting = services.get_weighting(request.user, course_id)
+    sent = request.POST.get("form")
+    options = {"categories": weighting.categories, "is_archived": course.is_archived}
+    weights_form = WeightsForm(request.POST if sent == "weights" else None, **options)
+    items_form = ItemCategoriesForm(
+        request.POST if sent == "items" else None, columns=weighting.columns, **options
+    )
+    seen_version = request.POST.get("seen_version")
+    form = {"weights": weights_form, "items": items_form}.get(sent)
+    if form:
+        try:
+            if form.is_valid():
+                if form is weights_form:
+                    services.save_weights(
+                        request.user, course_id, form.get_rows(), seen_version=seen_version
+                    )
+                else:
+                    services.save_item_categories(
+                        request.user, course_id, form.get_choices(), seen_version=seen_version
+                    )
+                messages.success(request, "The changes were saved.")
+                return redirect("grade_weights", course_id)
+            if seen_version != weighting.version:
+                raise services.WeightsChanged
+        except services.WeightsChanged as error:
+            messages.error(request, error.messages[0])
+            return redirect("grade_weights", course_id)
+        except ValidationError as error:
+            form.add_error(None, error)
+    context = {
+        "course": course,
+        "access": access,
+        "weighting": weighting,
+        "left_out": [column for column in weighting.columns if not column.category],
+        "weights_form": weights_form,
+        "items_form": items_form,
+    }
+    return render(request, "grading/weights.html", context)

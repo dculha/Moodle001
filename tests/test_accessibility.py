@@ -172,6 +172,18 @@ def people():
 
     course_services.turn_on_join_code(teacher, course.pk)
 
+    def get_version():
+        return grading_services.get_weighting(teacher, course.pk).version
+
+    names = "Homework", "Exams-with-a-long-name-that-does-not-fit-on-phones"
+    grading_services.save_weights(
+        teacher, course.pk, [(name, 50) for name in names], seen_version=get_version()
+    )
+    homework, exams = grading_services.get_weighting(teacher, course.pk).categories
+    grading_services.save_item_categories(
+        teacher, course.pk, {graded: homework.pk, quiz: exams.pk}, seen_version=get_version()
+    )
+
     uid = urlsafe_base64_encode(force_bytes(late.pk))
     work = sam.submissions.first()
     everyone = [
@@ -226,6 +238,7 @@ def people():
             url("grade", course.pk, graded, sam.pk),
             url("grade", course.pk, late_work, sam.pk),
             url("grade_remove", course.pk, graded, sam.pk),
+            url("grade_weights", course.pk),
             url("course_log", course.pk),
             url("join_code", course.pk),
             url("announcement_create", course.pk),

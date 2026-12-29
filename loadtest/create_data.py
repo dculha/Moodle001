@@ -28,7 +28,7 @@ from audit.models import Action, Entry  # noqa: E402
 from courses import content  # noqa: E402
 from courses.models import Category, Course, CourseItem, Enrolment, ItemType  # noqa: E402
 from courses.rules import STUDENT, TEACHER  # noqa: E402
-from grading.models import Grade  # noqa: E402
+from grading.models import CategorisedItem, Grade, GradeCategory  # noqa: E402
 from identity.models import User  # noqa: E402
 from quizzes import services as quiz_services  # noqa: E402
 from quizzes.models import Answer, Attempt, Quiz  # noqa: E402
@@ -164,6 +164,13 @@ def main():
         )
         for index in range(QUIZZES):
             add_quiz(admin, course, sections[index], enrolments, now, is_open=index == QUIZZES - 1)
+        weights = {ItemType.ASSIGNMENT: ("Homework", 60), ItemType.QUIZ: ("Quizzes", 40)}
+        for type, (name, weight) in weights.items():
+            category = GradeCategory.objects.create(course=course, name=name, weight=weight)
+            CategorisedItem.objects.bulk_create(
+                CategorisedItem(item=item, category=category)
+                for item in CourseItem.objects.filter(section__course=course, type=type)
+            )
     with connection.cursor() as cursor:
         cursor.execute("analyze")  # as autovacuum does on a real site
     print(

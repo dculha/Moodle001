@@ -6,13 +6,30 @@
 {% if cells %}
 <p><strong>Course total:</strong> {% include "grading/total.html" %}</p>
 <p>The total counts graded assignments and quizzes. After its due date, a quiz that you did not take counts as 0, unless you joined the course later.</p>
+{% if categories %}
+<div class="table-responsive position-relative">
+  <table class="table">
+    <caption class="caption-top">Weights. Categories without results are left out, and the others count for more.</caption>
+    <thead><tr><th scope="col">Category</th><th scope="col">Weight</th><th scope="col">Your result</th></tr></thead>
+    <tbody>
+      {% for category, result in categories %}
+      <tr>
+        <th scope="row" class="text-break">{{ category.name }}</th>
+        <td>{{ category.weight }}%</td>
+        <td>{% if result %}{% include "grading/total.html" with total=result %}{% else %}No results yet{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
 <div class="table-responsive position-relative">
   <table class="table">
     <thead><tr><th scope="col">Assignment or quiz</th><th scope="col">Points</th><th scope="col">Feedback</th></tr></thead>
     <tbody>
       {% for cell in cells %}
       <tr>
-        <th scope="row"><a href="{% if cell.column.is_quiz %}{% url 'quiz_detail' course.pk cell.column.item.pk %}{% else %}{% url 'assignment_detail' course.pk cell.column.item.pk %}{% endif %}">{{ cell.column.item.title }}</a></th>
+        <th scope="row"><a href="{% if cell.column.is_quiz %}{% url 'quiz_detail' course.pk cell.column.item.pk %}{% else %}{% url 'assignment_detail' course.pk cell.column.item.pk %}{% endif %}">{{ cell.column.item.title }}</a>{% if categories %}<div class="fw-normal text-body-secondary text-break">{% if cell.column.category %}{{ cell.column.category.name }}{% else %}No category, does not count{% endif %}</div>{% endif %}</th>
         <td>{% if cell.points is not None %}{{ cell.points|floatformat:-2 }} of {{ cell.column.work.max_points }}{% elif cell.column.is_quiz %}No score{% else %}No grade yet{% endif %}</td>
         <td class="text-break">{{ cell.grade.feedback|linebreaksbr }}</td>
       </tr>

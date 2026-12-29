@@ -362,7 +362,7 @@ def test_both_see_the_same_total(
         user = make_user(name)
         Enrolment.objects.create(user=user, course=course, role=STUDENT)
     client = as_user(teacher)
-    with django_assert_max_num_queries(10):  # does not grow with the students
+    with django_assert_max_num_queries(11):  # does not grow with the students
         client.get(url("course_grades", course.pk))
 
 

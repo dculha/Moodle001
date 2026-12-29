@@ -3,8 +3,11 @@
 {% block content %}
 <p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>
 <h1>Grades</h1>
+<p><a class="btn btn-outline-primary" href="{% url 'grade_weights' course.pk %}">Grade weights</a></p>
+{% if left_out %}<div class="alert alert-warning">These have no grade category, so they do not count in the total: {% for column in left_out %}{{ column.item.title }}{% if not forloop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
 {% if rows and columns %}
 <p>The total counts released grades and quiz scores, and leaves out what is hidden from students. After its due date, a quiz that was not taken counts as 0, except for students who joined later. Students see the same total.</p>
+{% if categories %}<p>Weights: {% for category in categories %}{{ category }}{% if not forloop.last %}, {% endif %}{% endfor %}. Categories in which a student has no results yet are left out, and the others count for more.</p>{% endif %}
 <div class="table-responsive position-relative" tabindex="0" role="region" aria-label="Grades of all students">
   <table class="table table-bordered align-middle">
     <thead>
@@ -14,6 +17,7 @@
         <th scope="col">
           <a href="{% if column.is_quiz %}{% url 'quiz_detail' course.pk column.item.pk %}{% else %}{% url 'assignment_detail' course.pk column.item.pk %}{% endif %}">{{ column.item.title }}</a>
           <div class="fw-normal text-body-secondary">of {{ column.work.max_points }}</div>
+          {% if column.category %}<div class="fw-normal text-body-secondary">{{ column.category.name }}</div>{% elif categories %}<span class="badge text-bg-warning">No category</span>{% endif %}
           {% if not column.is_visible %}<span class="badge text-bg-warning">Hidden from students</span>{% endif %}
         </th>
         {% endfor %}

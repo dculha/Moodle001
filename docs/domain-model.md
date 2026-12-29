@@ -13,6 +13,7 @@
 | **Assignment** | instructions, due date, maximum grade, late setting | The details of an assignment-type CourseItem |
 | **Submission** | text, file, submitted time | At most one per enrolment per assignment; late is worked out from the current due date, not stored |
 | **Grade** | points, feedback, grader, graded time, released time | At most one per enrolment per assignment; does not require a submission |
+| **Grade category** | name, weight | Belongs to one course, which has none or up to 10; not the category of the course itself |
 | **Quiz** | instructions, due date, number of attempts | The details of a quiz-type CourseItem; the maximum is the sum of its questions' points, not stored |
 | **Question** | type, text, points, position | Belongs to one quiz; type is multiple choice, true/false or short answer |
 | **Option** | text, is-correct, position | A choice of a question, or for short answers an accepted answer |
@@ -31,6 +32,7 @@
 - Enrolment 1 to many Attempt, Quiz 1 to many Attempt, Attempt 1 to many Answer
 - User 1 to many Enrolment, Course 1 to many Enrolment
 - Course 1 to many Announcement
+- Course 1 to many Grade category, Grade category 1 to many CourseItem (assignments and quizzes; optional)
 - Enrolment 1 to many Submission, Assignment 1 to many Submission
 - Enrolment 1 to many Grade, Assignment 1 to many Grade
 
@@ -41,12 +43,14 @@
 3. An item is visible to students only if its course, section and the item itself are all visible.
 4. Points are between 0 and the assignment's maximum.
 5. Once a grade exists, the student cannot submit or replace work for that assignment.
-6. Course totals are calculated from the released grades of visible assignments and the best attempts of visible quizzes, not stored.
+6. Course totals are calculated from the released grades of visible assignments and the best attempts of visible quizzes, with the course's weights if it has any, and not stored.
 7. A file item has exactly one stored file; other items have none.
 8. A submission has text, a file or both.
 9. Multiple choice and true/false questions have exactly one correct option. All options of a short answer question are correct.
 10. An enrolment never has more attempts than the quiz allowed at the time.
 11. Once a quiz has attempts, its questions, their points and the number of choices are fixed.
+12. The weights of a course's grade categories add up to 100, and their names are unique, ignoring case.
+13. An item's grade category belongs to the course of the item.
 
 ## Decisions
 

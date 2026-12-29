@@ -17,7 +17,7 @@ Each module is a Django app.
 | **Announcements** | Announcement | Courses |
 | **Assignments** | Assignment, Submission | Courses, Files, Audit |
 | **Quizzes** | Quiz, Question, Option, Attempt, Answer | Courses, Audit |
-| **Grading** | Grade, release, course totals | Courses, Assignments, Quizzes, Audit |
+| **Grading** | Grade, release, weights, course totals | Courses, Assignments, Quizzes, Audit |
 | **Deadlines** | Nothing; collects due dates | Courses, Assignments, Quizzes, Grading |
 
 Dependencies go one way only. Where a module needs an answer from one built on top of it, it defines a small hook in `hooks.py` that the other fills in at startup:

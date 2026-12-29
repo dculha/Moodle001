@@ -1,1 +1,1 @@
-{% if total %}{{ total.points|floatformat:-2 }} of {{ total.max_points }} ({{ total.percentage }}%){% else %}No grades yet{% endif %}
+{% if total.max_points %}{{ total.points|floatformat:-2 }} of {{ total.max_points }} ({{ total.percentage }}%){% elif total %}{{ total.percentage }}%{% elif categories %}No total yet{% else %}No grades yet{% endif %}

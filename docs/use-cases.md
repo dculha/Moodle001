@@ -18,6 +18,7 @@
 | UC-14 | Announce news | Teacher, student | Teachers and admins post, edit and delete; everyone who can open the course reads them there and, while recent, on the dashboard; nobody else learns of them |
 | UC-15 | Join a course | Any user, teacher | Teachers and admins turn a code on, replace it and turn it off; whoever enters it becomes a student at once; codes that do not work reveal nothing |
 | UC-16 | See deadlines | Student, teacher | Due dates of all the user's courses in one list, soonest first; students see what still needs work, and nothing that they cannot open |
+| UC-17 | Weigh grades | Teacher, student | Teachers and admins divide assignments and quizzes into weighted categories; teachers and students see the same weighted total; students can check it but change nothing |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -26,7 +27,7 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 1. **Roles:** admin is a system-wide role. Teacher and student are assigned per course, and a user has one role in each course.
 2. **Resubmission:** a student can replace a submission until the due date, or until it is graded if late work is allowed. Once graded, it is locked.
 3. **Unenrolment:** removes access but keeps submissions and grades.
-4. **Course total:** released points divided by the maximum points of those released assignments, with no weighting.
+4. **Course total:** released points divided by the maximum points of those released assignments. Quizzes count too (rule 40), and a course can have weights (rules 58 to 62).
 5. **New users:** the admin enters a name and email; the user chooses their own password through an emailed link that works once and expires in 3 days. If an admin corrects the email before then, a new link is sent to the new address.
 6. **Admin lockout:** admins cannot suspend themselves or remove their own admin role, so an active admin always remains.
 7. **Email changes:** users edit their own name and password; only an admin can change an email address.
@@ -66,7 +67,7 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 41. **Quiz changed while open:** if the teacher changes what a student sees while they take the quiz, nothing is saved and the student is shown the new version with their answers kept. A change to only the correct answers is not mentioned, because that would give them away.
 42. **Submitting twice:** sending the same quiz page twice, for example with a double click, uses one attempt.
 43. **Reopening a quiz:** a teacher who moves a passed due date into the future is warned once if the quiz has attempts, because students could already see the correct answers.
-44. **What is logged:** grades given, changed, released and removed; changes to the maximum of an assignment that has grades; corrections to a quiz that students have taken, with the number of attempts scored again; enrolling, unenrolling and role changes; giving and removing the administrator role; suspending and reactivating accounts. The first administrator, created on the command line, is not logged.
+44. **What is logged:** grades given, changed, released and removed; changes to the maximum of an assignment that has grades; changes to grade weights and to the grade category of an assignment or quiz; corrections to a quiz that students have taken, with the number of attempts scored again; enrolling, unenrolling and role changes; giving and removing the administrator role; suspending and reactivating accounts. The first administrator, created on the command line, is not logged.
 45. **Log entries:** saved together with the change or not at all. Saving without changing anything adds none. The site cannot edit or delete them, and they are kept forever.
 46. **Names in the log:** people, courses and assignments keep the names they had at the time. For feedback, the log says only that it changed. Because users can change their own name, the log also shows each person's present email address, which only admins can change. Teachers see “Administrator” instead for an admin who is not in their course.
 47. **Who sees the log:** admins see everything. Teachers see the log of their own courses, also when archived. Students see none.
@@ -80,3 +81,8 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 55. **What needs work:** an assignment until it is submitted or graded, and a quiz until its first attempt, even if attempts are left. "Graded" shows before release, but not the points.
 56. **Overdue:** a missed assignment that accepts late work stays at the top until it is submitted or graded.
 57. **Deadlines on the dashboard:** the next 5 within 14 days, for students only what needs work. Overdue work is only counted there, so that old work does not push out what comes next.
+58. **Grade weights:** optional. A course can have up to 10 grade categories, with weights in whole percentages that add up to exactly 100. Without categories, the total stays unweighted. These are not the categories that courses belong to.
+59. **Weighted total:** within a category, the points divided by the maximum. A category without results yet is left out, and the other weights count for more. The total is shown only as a percentage, because the points do not add up to it. Which grades and scores count stays the same (rules 32 and 40).
+60. **Without a grade category:** in a course with weights, such an assignment or quiz does not count. The gradebook warns the teacher, and students see it too.
+61. **Changing weights:** teachers of the course and admins can at any time, except in an archived course. It applies at once, also to released grades, and is logged. Removing a category leaves its items without one.
+62. **Two teachers at once:** if someone else changed the weights or categories after the page was opened, nothing is saved and the page shows the present ones.

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Grade weights – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-8">
+  <p><a href="{% url 'course_grades' course.pk %}">Back to the grades</a></p>
+  <h1>Grade weights</h1>
+  {% if course.is_archived %}<p>This course is archived, so its weights cannot be changed.</p>
+  {% else %}<p>Changes apply at once to every student's course total, also for grades that are already released.</p>{% endif %}
+
+  <h2 class="mt-4">Categories</h2>
+  {% if not weighting.categories %}<p>There are no categories, so the total is all points divided by the maximum.</p>{% endif %}
+  {% if access.can_change %}<p>The weights must add up to 100%. Clear a row to remove its category. Without any categories, the total is not weighted.</p>{% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="form" value="weights">
+    <input type="hidden" name="seen_version" value="{{ weighting.version }}">
+    {% if weights_form.non_field_errors %}<div class="alert alert-danger" role="alert">{% for error in weights_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}
+    {% for row in weights_form.rows %}
+    <div class="row g-2 mb-3">
+      {% for field in row %}
+      <div class="{% if forloop.first %}col-sm-7{% else %}col-sm-5{% endif %}">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<div class="text-danger">{{ field.errors }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    {% if access.can_change %}<button class="btn btn-primary">Save weights</button>{% endif %}
+  </form>
+
+  {% if weighting.categories %}
+  <h2 class="mt-5">Assignments and quizzes</h2>
+  {% if weighting.columns %}
+  {% if left_out %}<div class="alert alert-warning">{{ left_out|length }} of these {{ left_out|pluralize:"has,have" }} no category, so {{ left_out|pluralize:"it does,they do" }} not count in the total.</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="form" value="items">
+    <input type="hidden" name="seen_version" value="{{ weighting.version }}">
+    <div class="text-break">{% include "includes/form_fields.html" with form=items_form %}</div>
+    {% if access.can_change %}<button class="btn btn-primary">Save categories</button>{% endif %}
+  </form>
+  {% else %}
+  <p>There are no assignments or quizzes yet.</p>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

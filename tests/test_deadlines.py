@@ -185,6 +185,7 @@ def test_overdue_and_past(as_user, student, course, add_assignment, add_quiz):
     assert "Overdue" in client.get(url("deadlines")).content.decode()
     page = client.get(url("dashboard")).content.decode()
     assert "You have 1 overdue assignment that" in page and "Late" not in page
+    assert "Nothing else is due" in page and "Nothing needs your attention" not in page
     assignment_services.submit(student, course.pk, late, text="Done", late_warned=True)
     assert services.list_upcoming(student) == ([], [])
     assert statuses(services.list_past(student))["Late"] == "Submitted"

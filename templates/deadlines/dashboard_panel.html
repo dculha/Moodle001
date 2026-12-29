@@ -6,7 +6,7 @@
   {% for deadline in entries.soon %}{% include "deadlines/entry.html" with with_date=True %}{% endfor %}
 </ul>
 {% else %}
-<p>Nothing needs your attention in the next 14 days.</p>
+<p>{% if entries.overdue_count %}Nothing else is due in the next 14 days that needs your attention.{% else %}Nothing needs your attention in the next 14 days.{% endif %}</p>
 {% endif %}
 <a href="{% url 'deadlines' %}">All deadlines</a>
 {% endif %}

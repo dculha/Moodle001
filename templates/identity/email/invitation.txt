@@ -1,0 +1,10 @@
+{% autoescape off %}Hello {{ user.name }},
+
+An LMS account was created for you. Sign in with {{ user.email }}.
+
+Use this link to choose your password. It works once and expires in 3 days:
+
+{{ link }}
+
+If it has expired, request a new one here: {{ reset_link }}
+{% endautoescape %}

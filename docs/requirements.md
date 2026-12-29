@@ -58,6 +58,20 @@ A user can be a teacher in one course and a student in another.
 
 Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private messaging, custom roles, course copy and backup, rubrics, group submission, question bank, conditional access, certificates, badges and activity reports.
 
+## Milestones
+
+| Milestone | Result |
+|---|---|
+| M0 | Project foundation |
+| M1 | Accounts: sign-in, password reset, profile, user management |
+| M2 | Categories, courses and enrolment |
+| M3 | Sections, content and file uploads |
+| M4 | Assignments and submissions |
+| M5 | Grading and gradebook, completing the core flow |
+| M6 | Performance, accessibility, and backup and restore checks |
+
+Quizzes (FR-16) follow M6.
+
 ## Non-functional requirements
 
 | ID | Quality | Testable target |

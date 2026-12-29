@@ -1,0 +1,120 @@
+"""Use cases: permission checks and transactions live here."""
+
+import logging
+
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.mail import send_mail
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+
+from .models import User
+from .policy import require_admin
+from .rules import check_own_admin_access
+
+logger = logging.getLogger(__name__)
+
+
+def update_profile(actor, *, name):
+    actor.name = name
+    actor.save(update_fields=["name"])
+
+
+def list_users(actor, search=""):
+    require_admin(actor)
+    users = User.objects.order_by("name", "pk")
+    if search:
+        users = users.filter(Q(name__icontains=search) | Q(email__icontains=search))
+    return users
+
+
+def get_user(actor, user_id):
+    require_admin(actor)
+    return get_object_or_404(User, pk=user_id)
+
+
+def create_user(actor, *, name, email, is_admin, build_absolute_uri):
+    """Create a user without a password and email them a link to choose one.
+
+    Returns the user and whether the email was sent. The account is kept if
+    sending fails, because the user can still ask for a password reset.
+    """
+    require_admin(actor)
+    try:
+        with transaction.atomic():
+            user = User.objects.create_user(email, name, is_admin=is_admin)
+    except IntegrityError:
+        raise _email_taken() from None
+    return user, _send_invitation(user, build_absolute_uri)
+
+
+@transaction.atomic
+def update_user(actor, user_id, *, name, email, is_admin):
+    user = _lock_for_change(actor, user_id)
+    check_own_admin_access(
+        is_self=user.pk == actor.pk, is_admin=is_admin, is_active=user.is_active
+    )
+    user.name, user.email, user.is_admin = name, email.strip().lower(), is_admin
+    try:
+        with transaction.atomic():
+            user.save(update_fields=["name", "email", "is_admin"])
+    except IntegrityError:
+        raise _email_taken() from None
+    return user
+
+
+@transaction.atomic
+def set_user_active(actor, user_id, *, is_active):
+    """Suspend or reactivate. Suspension also ends the user's open sessions,
+    because Django refuses to load an inactive user."""
+    user = _lock_for_change(actor, user_id)
+    check_own_admin_access(
+        is_self=user.pk == actor.pk, is_admin=user.is_admin, is_active=is_active
+    )
+    user.is_active = is_active
+    user.save(update_fields=["is_active"])
+    return user
+
+
+def _lock_for_change(actor, user_id):
+    """Lock all admins, then the target.
+
+    Without this, two admins demoting each other at the same moment could leave
+    the system with no admin.
+    """
+    require_admin(actor)
+    admins = User.objects.select_for_update().filter(is_admin=True).order_by("pk")
+    if actor.pk not in {admin.pk for admin in admins if admin.is_active}:
+        raise PermissionDenied("Only an administrator can do this.")
+    return get_object_or_404(User.objects.select_for_update(), pk=user_id)
+
+
+def _email_taken():
+    return ValidationError({"email": "Another user already has this email address."})
+
+
+def _send_invitation(user, build_absolute_uri):
+    path = reverse(
+        "password_reset_confirm",
+        kwargs={
+            "uidb64": urlsafe_base64_encode(force_bytes(user.pk)),
+            "token": default_token_generator.make_token(user),
+        },
+    )
+    context = {
+        "user": user,
+        "link": build_absolute_uri(path),
+        "reset_link": build_absolute_uri(reverse("password_reset")),
+    }
+    body = render_to_string("identity/email/invitation.txt", context)
+    try:
+        send_mail("Your LMS account", body, None, [user.email])
+    except OSError:  # includes every smtplib error
+        logger.exception("Could not send the invitation to user %s", user.pk)
+        return False
+    return True

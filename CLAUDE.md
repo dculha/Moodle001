@@ -9,7 +9,8 @@ A Moodle-like LMS built from scratch as a solo university project, one milestone
 ```bash
 python3.13 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # set up
 .venv/bin/python manage.py migrate
-.venv/bin/python manage.py runserver
+.venv/bin/python manage.py createsuperuser                                  # first LMS administrator
+.venv/bin/python manage.py runserver                                        # emails print here
 .venv/bin/pytest                                                            # all tests
 .venv/bin/pytest tests/test_foundation.py::test_home_page_loads             # one test
 .venv/bin/python manage.py makemigrations --check --dry-run                 # missing migrations?
@@ -23,6 +24,7 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 
 - Each module is a Django app. Only `identity` exists so far; `files`, `courses`, `assignments` and `grading` are planned. Dependencies go one way, as listed in `architecture.md`.
 - Permission checks and transactions belong in the application layer, not in views or templates. Domain rules are plain functions or classes testable without a database.
+- `LoginRequiredMiddleware` protects every page; mark public views with `login_not_required`. Role checks go through `identity/policy.py`, called from each app's `services.py`; domain rules go in `rules.py`.
 - `identity.User` signs in by email, case-insensitively. `is_admin` is the LMS administrator role; `is_superuser` is only Django's own flag. Teacher and student are per-course roles and never belong on `User`. Suspend users with `is_active=False` rather than deleting them.
 
 A milestone is done when its acceptance criteria have automated tests, including tests for denied access.

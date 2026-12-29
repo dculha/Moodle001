@@ -31,6 +31,7 @@ Django models mix data and database code, so rules are kept in separate plain fu
 | Decision | Reason |
 |---|---|
 | Permissions are checked in the application layer through one shared policy | Hiding a button is never the protection |
+| Every page requires sign-in unless its view is marked public | A forgotten check fails closed |
 | File contents are stored outside the database and the public web folder; every download passes a permission check | Submissions and hidden items must not be reachable by direct link |
 | Server-rendered pages, no separate frontend or API | Avoids building and testing two applications |
 | Django's built-in admin is not installed; if added later, it is a developer tool only | It would bypass our permission checks and rules |

@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from django.contrib.messages import constants as message_levels
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -32,6 +33,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Every page needs sign-in unless its view is marked login_not_required.
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -75,6 +78,29 @@ AUTH_PASSWORD_VALIDATORS = [
         "NumericPasswordValidator",
     )
 ]
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "login"
+
+# Lifetime of both password reset and new account links.
+PASSWORD_RESET_TIMEOUT = 3 * 24 * 60 * 60
+
+# In development, emails are printed to the console.
+EMAIL_BACKEND = (
+    "django.core.mail.backends.console.EmailBackend"
+    if DEBUG
+    else "django.core.mail.backends.smtp.EmailBackend"
+)
+EMAIL_HOST = os.environ.get("LMS_EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("LMS_EMAIL_PORT", "25"))
+EMAIL_HOST_USER = os.environ.get("LMS_EMAIL_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("LMS_EMAIL_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("LMS_EMAIL_TLS", "0") == "1"
+DEFAULT_FROM_EMAIL = os.environ.get("LMS_EMAIL_FROM", "lms@localhost")
+
+# Bootstrap calls its error style "danger".
+MESSAGE_TAGS = {message_levels.ERROR: "danger"}
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

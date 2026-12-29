@@ -1,0 +1,52 @@
+from django import forms
+from django.contrib.auth import forms as auth_forms
+
+from .models import User
+
+
+class BootstrapMixin:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            is_checkbox = isinstance(field.widget, forms.CheckboxInput)
+            field.widget.attrs["class"] = "form-check-input" if is_checkbox else "form-control"
+
+
+class SignInForm(BootstrapMixin, auth_forms.AuthenticationForm):
+    username = auth_forms.UsernameField(
+        label="Email", widget=forms.EmailInput(attrs={"autofocus": True})
+    )
+    # Also shown for suspended users, so it never reveals that an account exists.
+    error_messages = {
+        "invalid_login": "The email or password is incorrect.",
+        "inactive": "The email or password is incorrect.",
+    }
+
+
+class PasswordResetForm(BootstrapMixin, auth_forms.PasswordResetForm):
+    def get_users(self, email):
+        """Include users who never set a password, which Django leaves out, so
+        that someone whose invitation expired can still get in."""
+        return User.objects.filter(email__iexact=email, is_active=True)
+
+
+class SetPasswordForm(BootstrapMixin, auth_forms.SetPasswordForm):
+    pass
+
+
+class PasswordChangeForm(BootstrapMixin, auth_forms.PasswordChangeForm):
+    pass
+
+
+class ProfileForm(BootstrapMixin, forms.Form):
+    name = forms.CharField(max_length=150, widget=forms.TextInput(attrs={"autocomplete": "name"}))
+
+
+class UserForm(BootstrapMixin, forms.Form):
+    name = forms.CharField(max_length=150)
+    email = forms.EmailField(max_length=254)
+    is_admin = forms.BooleanField(
+        label="Administrator",
+        required=False,
+        help_text="Can manage all users, categories and courses.",
+    )

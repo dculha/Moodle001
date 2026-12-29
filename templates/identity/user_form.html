@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{% if managed_user %}Edit user{% else %}Add user{% endif %} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-6">
+  <h1>{% if managed_user %}Edit user{% else %}Add user{% endif %}</h1>
+  {% if not managed_user %}<p>The user will be emailed a link to choose their own password.</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button class="btn btn-primary">Save</button>
+    <a class="btn btn-link" href="{% url 'user_list' %}">Cancel</a>
+  </form>
+  {% if managed_user and managed_user != user %}
+  <hr>
+  {% if managed_user.is_active %}
+  <h2>Suspend</h2>
+  <p>The user is signed out and cannot sign in. Their submissions and grades are kept.</p>
+  <form method="post" action="{% url 'user_suspend' managed_user.pk %}">
+    {% csrf_token %}<button class="btn btn-danger">Suspend user</button>
+  </form>
+  {% else %}
+  <h2>Suspended</h2>
+  <p>This user cannot sign in.</p>
+  <form method="post" action="{% url 'user_reactivate' managed_user.pk %}">
+    {% csrf_token %}<button class="btn btn-primary">Reactivate user</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

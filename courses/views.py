@@ -166,7 +166,7 @@ def course_copy(request, course_id):
     form = CopyCourseForm(request.POST or None, initial=initial)
     if form.is_valid():
         try:
-            course = copy_course(request.user, course_id, **form.cleaned_data)
+            copy = copy_course(request.user, course_id, **form.cleaned_data)
         except ValidationError as error:
             form.add_error(None, error)
         else:
@@ -175,7 +175,10 @@ def course_copy(request, course_id):
                 f"{source.title} was copied. Students cannot see the copy yet. "
                 "Enrol a teacher, and check the due dates before making it visible.",
             )
-            return redirect("course_detail", course_id=course.pk)
+            if copy.left_out:
+                titles = ", ".join(f"“{title}”" for title in copy.left_out)
+                messages.warning(request, f"Left out, because the file is missing: {titles}.")
+            return redirect("course_detail", course_id=copy.target.pk)
     return render(request, "courses/course_copy.html", {"form": form, "course": source})
 
 

@@ -17,7 +17,7 @@ from assignments import services as assignment_services
 from assignments.models import Assignment, Submission
 from audit.models import Action, Entry
 from completion.models import Tick
-from courses import content, hooks
+from courses import content, copying, hooks
 from courses.copying import copy_course
 from courses.models import Course, CourseItem, Enrolment
 from courses.rules import move_due_date
@@ -91,7 +91,7 @@ def full(teacher, student, course):
 
 def copy(actor, course, days=364, code="CS102", **changes):
     details = {"category": course.category, "title": "Next year", "description": "New"}
-    return copy_course(actor, course.pk, days=days, code=code, **details | changes)
+    return copy_course(actor, course.pk, days=days, code=code, **details | changes).target
 
 
 def describe(course, days=0):
@@ -254,6 +254,59 @@ def test_a_missing_file_is_named(admin, as_user, full):
     assert Course.objects.count() == 1
 
 
+def test_an_archived_course_is_copied_without_missing_files(admin, as_user, full, upload_folder):
+    Course.objects.filter(pk=full.pk).update(is_archived=True)
+    file = StoredFile.objects.get()
+    file.file.storage.delete(file.file.name)
+    response = as_user(admin).post(url("course_copy", full.pk), form_data(full), follow=True)
+    assert "Left out, because the file is missing: “A file”." in response.content.decode()
+    titles = CourseItem.objects.filter(section__course__code="CS102").values_list("title", flat=True)
+    assert sorted(titles) == ["A link", "A page", "A video", "Essay", "Quiz"]
+    assert StoredFile.objects.count() == 1 and not files_on_disk(upload_folder)
+
+
+def test_files_are_copied_before_anything_is_locked(admin, full):
+    with CaptureQueriesContext(connection) as queries:
+        copy(admin, full)
+    statements = [query["sql"] for query in queries]
+    stored = [n for n, sql in enumerate(statements) if "INSERT INTO \"files_storedfile\"" in sql]
+    locked = [n for n, sql in enumerate(statements) if "FOR UPDATE" in sql]
+    assert len(stored) == 1 and len(locked) == 2 and stored[0] < locked[0]
+
+
+def test_files_that_change_during_the_copy(
+    admin, teacher, full, upload_folder, monkeypatch, django_capture_on_commit_callbacks
+):
+    """One is replaced, one deleted and one added before the course is locked."""
+    section = full.sections.get(title="Week 1")
+
+    def add(title, contents):
+        return content.add_item(
+            teacher, full.pk, section.pk, type="file", title=title, is_visible=True,
+            content=pdf(contents),
+        )
+
+    replaced, deleted = CourseItem.objects.get(title="A file"), add("Deleted", b"%PDF-1.7 old")
+    copy_files = copying._copy_files
+
+    def change_meanwhile(*args):
+        files = copy_files(*args)
+        content.update_item(
+            teacher, full.pk, replaced.pk, section_id=section.pk, title="A file",
+            is_visible=True, content=pdf(b"%PDF-1.7 new"),
+        )
+        content.delete_item(teacher, full.pk, deleted.pk)
+        add("Added", b"%PDF-1.7 added")
+        return files
+
+    monkeypatch.setattr(copying, "_copy_files", change_meanwhile)
+    with django_capture_on_commit_callbacks(execute=True):
+        new = copy(admin, full)
+    assert describe(new) == describe(full, days=364)
+    assert new.sections.get(title="Week 1").items.filter(title="Added").exists()
+    assert StoredFile.objects.count() == len(files_on_disk(upload_folder)) == 4
+
+
 @pytest.mark.parametrize("days", [30000, -30000, 10**9])
 def test_dates_stay_in_range(admin, full, days):
     with pytest.raises(ValidationError) as error:
@@ -304,7 +357,17 @@ def test_the_copy_is_logged(admin, full):
     new = copy(admin, full, days=-7)
     entry = Entry.objects.get(action=Action.COURSE_COPIED)
     assert (entry.actor, entry.course_id, entry.course_name) == (admin, new.pk, "CS102 Next year")
-    assert entry.details == "From CS101 Programming, due dates moved 7 days back"
+    assert (entry.old, entry.new) == ("CS101 Programming", "CS102 Next year")
+    assert entry.details == "Due dates moved 7 days back"
+
+
+def test_teachers_do_not_see_where_a_copy_came_from(admin, outsider, as_user, full):
+    new = copy(admin, full)
+    Enrolment.objects.create(user=outsider, course=new, role="teacher")
+    page = as_user(outsider).get(url("course_log", new.pk)).content.decode()
+    assert "moved 364 days forward" in page and "CS101" not in page
+    for address in (url("course_log", new.pk), url("full_log")):
+        assert "CS101 Programming" in as_user(admin).get(address).content.decode()
 
 
 # Denied access

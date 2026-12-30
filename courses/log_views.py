@@ -23,6 +23,7 @@ def _show(request, form_class, find, course=None):
     rows = [
         {
             "entry": entry,
+            "before": services.get_shown_before(request.user, entry),
             "actor": people[entry.actor_id],
             "subject": people.get(entry.subject_id, ""),
         }

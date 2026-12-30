@@ -303,6 +303,13 @@ def search_log(actor, **filters):
     return audit.search(by_email=True, **filters)
 
 
+def get_shown_before(actor, entry):
+    """Teachers of a copy may not know the course that it was copied from."""
+    if entry.action == Action.COURSE_COPIED and not is_admin(actor):
+        return ""
+    return entry.old
+
+
 def search_course_log(actor, course_id, **filters):
     require_manage(actor, course_id)
     return audit.search(course_id=course_id, **filters)

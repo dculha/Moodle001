@@ -302,7 +302,7 @@ def people():
 
 
 @pytest.fixture
-def open_browser(live_server, people):
+def open_browser(live_server, people, browser_name):
     """Yields each person's pages with a browser signed in as that person."""
     sessions = []
     for user, addresses in people.items():
@@ -316,7 +316,7 @@ def open_browser(live_server, people):
         sessions.append((user.name if user else "Nobody", cookies, addresses))
     # Django refuses database access from here on.
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = getattr(playwright, browser_name).launch()
 
         def open_browser(viewport):
             for name, cookies, addresses in sessions:
@@ -398,8 +398,10 @@ def test_an_edit_conflict_is_accessible(open_browser):
             assert not page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
 
 
-def test_keyboard(open_browser):
+def test_keyboard(open_browser, browser_name):
     """Everything can be reached with Tab, in order, with visible focus."""
+    # In Safari, Tab alone skips links and buttons unless a setting is changed.
+    key = "Alt+Tab" if browser_name == "webkit" else "Tab"
     describe = """() => {
         const e = document.activeElement, s = getComputedStyle(e), box = e.getBoundingClientRect();
         return {
@@ -418,12 +420,22 @@ def test_keyboard(open_browser):
     for name, page, addresses in open_browser(DESKTOP):
         for address in addresses:
             page.goto(address)
-            # Start at the top, also on pages that focus their first field.
+            # Start at the top, also on pages that focus their first field. WebKit does
+            # that a moment after loading.
+            page.wait_for_function(
+                "[...document.querySelectorAll('[autofocus]')].every(e => e === document.activeElement)"
+            )
             page.evaluate("document.body.tabIndex = -1; document.body.focus()")
             expected, seen = page.evaluate(count), []
-            for _ in range(expected + 5):
-                page.keyboard.press("Tab")
+            # A date field has up to 7 stops. The loop ends once it is back at the start.
+            for _ in range(expected + 10):
+                page.keyboard.press(key)
                 focus = page.evaluate(describe)
+                for _ in range(10):  # WebKit scrolls a moment later
+                    if focus["onScreen"]:
+                        break
+                    page.wait_for_timeout(100)
+                    focus = page.evaluate(describe)
                 if focus["tag"] == "BODY" or (seen and focus["index"] == seen[0]["index"]):
                     break
                 seen.append(focus)

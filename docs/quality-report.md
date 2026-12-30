@@ -9,7 +9,7 @@ Measured on 29 December 2026, at the end of M6. Performance was measured again o
 | NFR-5 | One documented, successfully tested backup and restore | **Met** |
 | NFR-6 | Passwords hashed and guessing them limited; tests show each role is denied what it should not do | **Met**, in the tests of each milestone |
 | NFR-8 | Core pages meet WCAG 2.2 AA | **No known problems.** Not proven: the screen reader check below is still to do |
-| NFR-9 | Core flow works on phone and desktop | **Met** in Chromium at both sizes; not tried on a real phone |
+| NFR-9 | Core flow works on phone and desktop | **Met** in Chromium, Firefox and WebKit at both sizes; not tried on a real phone |
 | NFR-11 | Grading and permission rules covered by automated tests | **Met** |
 
 ## Performance (NFR-1)
@@ -60,7 +60,7 @@ A rehearsal with the load test's data (96 MB, 100 files) took 0.3 seconds to bac
 
 ## Accessibility (NFR-8) and phones (NFR-9)
 
-`tests/test_accessibility.py` opens the core pages as a visitor, student, teacher and admin in Chromium and checks that:
+`tests/test_accessibility.py` opens the core pages as a visitor, student, teacher and admin in Chromium, Firefox and WebKit, the engine of Safari, and checks that:
 
 - axe finds no violations of WCAG 2.0, 2.1 and 2.2, levels A and AA
 - pages never scroll sideways at 320 pixels wide, which equals 400% zoom; wide tables scroll inside their own area
@@ -78,7 +78,11 @@ Found and fixed in M6:
 
 Checked by eye: the two fields that axe could not judge (dark text on white), the focus mark on the date field's calendar button, and four teacher pages at 320 pixels.
 
-**Limits:** automatic checks find only part of all problems. Safari, Firefox, real phones and screen readers were not tried. Embedded YouTube and Vimeo players are outside our control.
+Firefox and WebKit were added in M20. They showed no faults in the pages. Safari reaches links and buttons with Option+Tab, or with Tab after turning that on in its settings, so the keyboard test uses Option+Tab there.
+
+One thing is open: in WebKit, when Tab goes from the last element of a long page straight to the first, the first two links have the focus but stay out of view. Moving forwards and backwards within the page works. In Safari itself, Tab may go to the toolbar in between, so step 17 below checks it.
+
+**Limits:** automatic checks find only part of all problems. Playwright's WebKit is close to Safari but not the same. Safari itself, real phones and screen readers were not tried. Embedded YouTube and Vimeo players are outside our control.
 
 ### Still to do: a screen reader check
 
@@ -101,5 +105,6 @@ About 25 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Comm
 14. **Turn off an email** on your profile. Are the two checkboxes read with their labels, and is it clear that it was saved?
 15. **Copy a course** as an admin and leave the days empty. Is the error read together with its field, and the help text too?
 16. **Download the grades** as a teacher and open the file. Does the link say what it does, and are unreleased grades read as such?
+17. **Without VoiceOver**, open a long discussion in Safari and press Option+Tab past the last button until the focus is at the top again. Is "Skip to content" visible?
 
 Note the date and any problems here.

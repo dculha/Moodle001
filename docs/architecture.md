@@ -82,7 +82,7 @@ Accepted for now:
 | Styling | Bootstrap |
 | Text pages | Markdown, rendered by markdown-it-py |
 | Excel files | openpyxl |
-| Tests | pytest; Playwright for the core flow, axe for accessibility |
+| Tests | pytest; Playwright for the core flow in Chromium, Firefox and WebKit, axe for accessibility |
 | Uploaded files | Private local folder |
 | Running outside development | Gunicorn; WhiteNoise serves the styling |
 | Load test | Locust |

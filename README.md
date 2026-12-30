@@ -12,7 +12,7 @@ psql postgres -c "create database lms owner lms"
 
 python3.13 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/playwright install --only-shell chromium   # for the browser tests
+.venv/bin/playwright install --only-shell chromium firefox webkit   # for the browser tests, about 800 MB
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser           # the first administrator
 ```
@@ -31,6 +31,7 @@ After updating the code, run `migrate` again.
 
 ```bash
 .venv/bin/pytest                         # everything except the load test
+.venv/bin/pytest -k "not firefox and not webkit"   # faster: browser tests in Chromium only
 .venv/bin/python loadtest/run.py         # 50 simultaneous users, about 1.5 minutes
 ```
 

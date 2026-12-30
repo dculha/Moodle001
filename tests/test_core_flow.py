@@ -45,10 +45,10 @@ def quiz_course(users):
 
 
 @pytest.fixture
-def sign_in(live_server, users):
+def sign_in(live_server, users, browser_name):
     """Sign someone in, each with their own browser session."""
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = getattr(playwright, browser_name).launch()
 
         def sign_in(name, viewport=None):
             page = browser.new_context(base_url=live_server.url, viewport=viewport).new_page()

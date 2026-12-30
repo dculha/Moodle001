@@ -8,7 +8,7 @@ A Moodle-like LMS built from scratch as a solo university project, one milestone
 
 ```bash
 python3.13 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # set up
-.venv/bin/playwright install --only-shell chromium                          # for the browser test
+.venv/bin/playwright install --only-shell chromium firefox webkit           # for the browser tests
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser                                  # first LMS administrator
 .venv/bin/python manage.py runserver                                        # emails print here
@@ -48,6 +48,7 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - Forms that edit shared data use `EditMixin`: call `form.track(values)` in the view, pass `form.form_version` to the service, and call `identity.editing.check_version` there after locking. Tests send such forms with `helpers.edit`.
 - Password reset emails go through `identity/password_reset.py`. Queue every request, with or without an account, and never store a link.
 - Notification emails never contain points, feedback or announcement text. Check access and settings when sending, not when queueing.
+- Tests that use the `browser_name` fixture run in Chromium, Firefox and WebKit. WebKit scrolls and focuses a moment late, and reaches links with Alt+Tab, so wait for the result instead of reading it at once.
 - New pages belong in the list in `tests/test_accessibility.py`. Give wide tables `table-responsive position-relative`, and keep links off grey backgrounds: Bootstrap's blue is too pale there.
 - `scripts/backup.py` and `scripts/restore.py` must keep refusing to overwrite data.
 

@@ -12,6 +12,12 @@ def upload_folder(settings, tmp_path):
     return tmp_path
 
 
+@pytest.fixture(params=["chromium", "firefox", "webkit"])
+def browser_name(request):
+    """Repeats a test in each browser. WebKit is the engine of Safari."""
+    return request.param
+
+
 @pytest.fixture
 def category(db):
     return Category.objects.create(name="Science")

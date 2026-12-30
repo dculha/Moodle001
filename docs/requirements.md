@@ -80,6 +80,7 @@ Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private me
 | M17 | Email notifications for released grades and announcements |
 | M18 | Copying a course |
 | M19 | Gradebook as an Excel file |
+| M20 | Browser tests in Firefox and WebKit |
 
 
 ## Non-functional requirements

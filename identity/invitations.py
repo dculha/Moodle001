@@ -20,7 +20,7 @@ from .password_reset import make_link
 logger = logging.getLogger(__name__)
 
 RETRY_AFTER = timedelta(minutes=5)
-GIVE_UP_AFTER = timedelta(days=1)
+GIVE_UP_AFTER = timedelta(days=1)  # since the first attempt, so that each is tried
 
 
 def send_invitation(user, build_absolute_uri):
@@ -56,7 +56,7 @@ def handle_next():
         return False
     user = invitation.user
     try:
-        if invitation.created_at < timezone.now() - GIVE_UP_AFTER:
+        if invitation.first_tried_at < timezone.now() - GIVE_UP_AFTER:
             logger.error("Gave up on the invitation of user %s", user.pk)
         elif user.is_active and not user.has_usable_password():
             send_invitation(user, lambda path: invitation.site + path)
@@ -81,5 +81,6 @@ def _claim_next():
     )
     if invitation:
         invitation.send_after = now + RETRY_AFTER
-        invitation.save(update_fields=["send_after"])
+        invitation.first_tried_at = invitation.first_tried_at or now
+        invitation.save(update_fields=["send_after", "first_tried_at"])
     return invitation

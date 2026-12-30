@@ -83,6 +83,7 @@ class Invitation(models.Model):
     site = models.CharField(max_length=300, help_text="For the link, with http or https.")
     created_at = models.DateTimeField()
     send_after = models.DateTimeField()
+    first_tried_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"Invitation for {self.user}"

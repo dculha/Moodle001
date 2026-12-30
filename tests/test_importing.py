@@ -10,7 +10,7 @@ from django.core.management import call_command
 from django.db import connection, transaction
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
-from helpers import make_user, url
+from helpers import edit, make_user, url
 
 from assignments.models import Assignment, Submission
 from audit.models import Action, Entry
@@ -71,6 +71,10 @@ def test_lines_that_can_be_read(line, name, email):
         ("ayse@example.com\tAyşe", "not a valid email"),
         ("ayse@example.com", "name is missing"),
         ("\tayse@example.com", "name is missing"),
+        ("Can\tyıldız@example.com", "contains “ı”"),
+        ("Can\tYILDİZ@example.com", "contains “İ”"),
+        ("Can\tcan@gmaıl.com", "contains “ı”"),
+        ("Can\t\u200bcan@example.com", "contains a hidden character"),
         ("Ayşe\tKaya\tayse@example.com", "more than two columns"),
         (f"{'x' * 151}\tayse@example.com", "longer than 150"),
         (f"Ayşe\t{'a' * 60}@{'b' * 60}.{'c' * 60}.{'d' * 60}.{'e' * 60}.com", "too long"),
@@ -288,11 +292,30 @@ def test_failed_invitations_are_tried_again(admin, mailoutbox, monkeypatch):
     assert mailoutbox[1].to == ["ayse@example.com"]
 
 
-def test_old_invitations_are_given_up(admin, mailoutbox):
+def test_invitations_are_given_up_a_day_after_the_first_attempt(
+    admin, mailoutbox, monkeypatch
+):
+    def fail(*args):
+        raise ConnectionRefusedError
+
     save(admin)
-    Invitation.objects.update(created_at=timezone.now() - timedelta(hours=25))
+    monkeypatch.setattr(invitations, "send_mail", fail)
+    invitations.send_queued()
+    now = timezone.now()
+    Invitation.objects.update(first_tried_at=now - timedelta(hours=23), send_after=now)
+    invitations.send_queued()
+    assert Invitation.objects.count() == 2
+    Invitation.objects.update(first_tried_at=now - timedelta(hours=25), send_after=now)
     invitations.send_queued()
     assert not mailoutbox and not Invitation.objects.exists()
+
+
+def test_invitations_are_tried_however_long_the_command_was_stopped(admin, mailoutbox):
+    save(admin)
+    long_ago = timezone.now() - timedelta(days=30)
+    Invitation.objects.update(created_at=long_ago, send_after=long_ago)
+    invitations.send_queued()
+    assert len(mailoutbox) == 2
 
 
 def test_password_resets_go_before_invitations(admin, mailoutbox, settings):
@@ -357,6 +380,15 @@ def test_names_are_shown_as_text(as_user, admin):
     data = {"people": "<script>x</script>\ta@example.com"}
     page = as_user(admin).post(url("user_import"), data).content.decode()
     assert "<script>x" not in page and "&lt;script&gt;x" in page
+
+
+@pytest.mark.parametrize("name", ["user_create", "user_edit"])
+def test_one_user_cannot_get_such_an_address_either(as_user, admin, student, name):
+    address = url(name, *([student.pk] if name == "user_edit" else []))
+    data = {"name": "Can", "email": "yıldız@example.com"}
+    page = edit(as_user(admin), address, data).content.decode()
+    assert "The email address contains “ı”." in page
+    assert not User.objects.filter(name="Can").exists()
 
 
 # Denied access

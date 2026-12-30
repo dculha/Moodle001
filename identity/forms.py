@@ -3,6 +3,7 @@ from django.contrib.auth import forms as auth_forms
 
 from .editing import EditConflict, describe, differing, get_version
 from .password_reset import request_password_reset
+from .rules import check_email_letters
 from .sign_in import begin_attempt, forget_failures, get_client_address, succeed
 
 
@@ -101,7 +102,7 @@ class ProfileForm(BootstrapMixin, forms.Form):
 
 class UserForm(EditMixin, BootstrapMixin, forms.Form):
     name = forms.CharField(max_length=150)
-    email = forms.EmailField(max_length=254)
+    email = forms.EmailField(max_length=254, validators=[check_email_letters])
     is_admin = forms.BooleanField(
         label="Administrator",
         required=False,

@@ -1,10 +1,12 @@
 # LMS
 
+[![Tests](https://github.com/dculha/Moodle001/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/dculha/Moodle001/actions/workflows/tests.yml)
+
 A learning management system similar to Moodle, built from scratch with Django as a university project. Admins create courses, teachers add content and assignments, students hand in work, teachers grade it, and students see their grades.
 
 ## Set up
 
-You need Python 3.13 and PostgreSQL 17. On a Mac: `brew install python@3.13 postgresql@17 && brew services start postgresql@17`.
+You need Python 3.13 and PostgreSQL 17. On a Mac: `brew install python@3.13 postgresql@17 && brew services start postgresql@17`. On Ubuntu, [tests.yml](.github/workflows/tests.yml) shows how to install PostgreSQL.
 
 ```bash
 psql postgres -c "create role lms login createdb password 'lms'"
@@ -34,6 +36,8 @@ After updating the code, run `migrate` again.
 .venv/bin/pytest -k "not firefox and not webkit"   # faster: browser tests in Chromium only
 .venv/bin/python loadtest/run.py         # 50 simultaneous users, about 1.5 minutes
 ```
+
+GitHub runs everything except the load test after each push, on Linux.
 
 Results against the quality targets are in [docs/quality-report.md](docs/quality-report.md).
 

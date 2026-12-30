@@ -83,6 +83,7 @@ Third-party plugins, SCORM/H5P/LTI, single sign-on, changing users in bulk, priv
 | M19 | Gradebook as an Excel file |
 | M20 | Browser tests in Firefox and WebKit |
 | M21 | Adding many users at once |
+| M22 | Tests that run on GitHub after each push |
 
 
 ## Non-functional requirements

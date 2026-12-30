@@ -12,6 +12,7 @@
   <input class="form-control" type="search" id="q" name="q" value="{{ search }}" placeholder="Name or email">
   <button class="btn btn-outline-primary">Search</button>
 </form>
+<p><a href="{% url 'user_import' %}?course={{ course.pk }}">Add many students from a list</a></p>
 {% if results %}
 <div class="table-responsive position-relative">
   <table class="table align-middle">

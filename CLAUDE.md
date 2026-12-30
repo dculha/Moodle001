@@ -46,6 +46,7 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - `tests/test_core_flow.py` runs the core flow in a real browser. Create its data before Playwright starts, because Django refuses database access while it runs.
 - `identity.User` signs in by email, case-insensitively. `is_admin` is the LMS administrator role; `is_superuser` is only Django's own flag. Teacher and student are per-course roles and never belong on `User`. Suspend users with `is_active=False` rather than deleting them.
 - Forms that edit shared data use `EditMixin`: call `form.track(values)` in the view, pass `form.form_version` to the service, and call `identity.editing.check_version` there after locking. Tests send such forms with `helpers.edit`.
+- Adding many users is in `courses/importing.py`. `plan_import` decides everything, for the preview and again when saving; never save what the preview did not show. Emails to many people are queued, never sent by the page.
 - Password reset emails go through `identity/password_reset.py`. Queue every request, with or without an account, and never store a link.
 - Notification emails never contain points, feedback or announcement text. Check access and settings when sending, not when queueing.
 - Tests that use the `browser_name` fixture run in Chromium, Firefox and WebKit. WebKit reaches links with Alt+Tab. It scrolls to a focused field, and focuses the `autofocus` field of a new page, a moment late, so wait for those. Focus itself moves at once when a key is pressed.

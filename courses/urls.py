@@ -8,6 +8,7 @@ urlpatterns = [
     path("dashboard/", views.dashboard, name="dashboard"),
     path("join/", views.join, name="join"),
     path("courses/<int:course_id>/join-code/", views.join_code, name="join_code"),
+    path("users/import/", views.user_import, name="user_import"),
     path("categories/", views.category_list, name="category_list"),
     path("categories/<int:category_id>/", views.category_edit, name="category_edit"),
     path("categories/<int:category_id>/delete/", views.category_delete, name="category_delete"),

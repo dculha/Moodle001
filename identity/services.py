@@ -3,19 +3,16 @@
 import logging
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from django.template.loader import render_to_string
-from django.urls import reverse
 
 from audit import services as audit
 from audit.models import Action
 
 from .editing import check_version
+from .invitations import queue_invitations, send_invitation
 from .models import User
-from .password_reset import make_link
 from .policy import require_admin
 from .rules import check_own_admin_access
 
@@ -55,6 +52,25 @@ def create_user(actor, *, name, email, is_admin, build_absolute_uri):
     except IntegrityError:
         raise _email_taken() from None
     return user, _send_invitation(user, build_absolute_uri)
+
+
+@transaction.atomic
+def create_users(actor, people, *, site):
+    """Create users without a password from names and valid email addresses, and
+    queue their invitations. `site` is the start of the link."""
+    require_admin(actor)
+    users = []
+    for name, email in people:
+        user = User(name=name, email=email.lower())
+        user.set_unusable_password()
+        users.append(user)
+    try:
+        with transaction.atomic():
+            User.objects.bulk_create(users)
+    except IntegrityError:
+        raise _email_taken() from None
+    queue_invitations(users, site)
+    return users
 
 
 def get_user_values(user):
@@ -130,14 +146,8 @@ def _email_taken():
 
 
 def _send_invitation(user, build_absolute_uri):
-    context = {
-        "user": user,
-        "link": build_absolute_uri(make_link(user, "")),
-        "reset_link": build_absolute_uri(reverse("password_reset")),
-    }
-    body = render_to_string("identity/email/invitation.txt", context)
     try:
-        send_mail("Your LMS account", body, None, [user.email])
+        send_invitation(user, build_absolute_uri)
     except OSError:  # includes every smtplib error
         logger.exception("Could not send the invitation to user %s", user.pk)
         return False

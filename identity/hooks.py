@@ -4,6 +4,9 @@
 # returns what the template gets as `entries`.
 profile_panels = []
 
+# Links on the list of users: a label and the name of a URL without arguments.
+user_list_links = []
+
 # For the `send_emails` command. Each sends one waiting email and says whether there
-# was one. Password resets go before all of these.
+# was one. Password resets and invitations go before these.
 email_queues = []

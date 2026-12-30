@@ -68,7 +68,7 @@ export LMS_DEBUG=0 LMS_SECRET_KEY="a long random value" LMS_ALLOWED_HOSTS=exampl
 .venv/bin/gunicorn config.wsgi
 ```
 
-Password resets and notifications are emailed by a second command. Keep it running next to the site, with the same variables, or nobody receives them:
+Password resets, invitations for pasted lists and notifications are emailed by a second command. Keep it running next to the site, with the same variables, or nobody receives them:
 
 ```bash
 .venv/bin/python manage.py send_emails

@@ -14,6 +14,7 @@ from .forms import (
     CopyCourseForm,
     EnrolForm,
     EnrolStudentForm,
+    ImportForm,
     JoinForm,
     NewCourseForm,
     TeacherCourseForm,
@@ -26,6 +27,7 @@ from .hooks import (
     get_panels,
     item_panels,
 )
+from .importing import ListChanged, import_people, plan_import
 from .models import Category, ItemType, Role
 from .policy import require_manage, require_view
 from .rules import format_join_code
@@ -293,3 +295,46 @@ def change_role(request, course_id, enrolment_id, role):
         else:
             messages.success(request, f"{enrolment.user.name} is now a {role}.")
     return redirect("course_detail", course_id=course_id)
+
+
+@require_http_methods(["GET", "POST"])
+def user_import(request):
+    """First shows what a pasted list would do, then does it."""
+    require_admin(request.user)
+    form = ImportForm(request.POST or None, initial={"course": request.GET.get("course")})
+    plan = None
+    if form.is_valid():
+        course = form.cleaned_data["course"]
+        values = {"text": form.cleaned_data["people"], "course_id": course and course.pk}
+        try:
+            if request.POST.get("action") == "save":
+                plan = import_people(
+                    request.user,
+                    **values,
+                    seen_version=request.POST.get("seen_version"),
+                    site=request.build_absolute_uri("/").rstrip("/"),
+                )
+                messages.success(request, _describe_import(plan))
+                if plan.course:
+                    return redirect("course_detail", plan.course.pk)
+                return redirect("user_list")
+            plan = plan_import(request.user, **values)
+        except ListChanged as error:
+            plan = error.plan
+            form.add_error(None, error.messages[0])
+        except ValidationError as error:
+            form.add_error(None, error)
+    return render(request, "courses/user_import.html", {"form": form, "plan": plan})
+
+
+def _describe_import(plan):
+    done = []
+    if plan.new_count:
+        done.append(f"{_count(plan.new_count, 'user')} added and invited by email")
+    if plan.enrol_count:
+        done.append(f"{_count(plan.enrol_count, 'student')} enrolled")
+    return f"{', '.join(done)}."
+
+
+def _count(number, noun):
+    return f"{number} {noun}{'' if number == 1 else 's'}"

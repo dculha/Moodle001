@@ -42,6 +42,7 @@ A user can be a teacher in one course and a student in another.
 | ID | Area | Requirement |
 |---|---|---|
 | FR-16 | Quizzes | Multiple choice, true/false and short answer, auto-graded |
+| FR-30 | Accounts | Admin adds many users at once and enrols them as students |
 | FR-10 | Enrolment | Self-enrolment with a join code |
 | FR-19 | Gradebook | Weighted grade categories |
 | FR-29 | Gradebook | Download the gradebook as an Excel file |
@@ -54,7 +55,7 @@ A user can be a teacher in one course and a student in another.
 
 ### Out of scope
 
-Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private messaging, nested forum replies, forum attachments, anonymous posts, unread markers, graded posts, custom roles, copying single sections or items, exporting a course, rubrics, group submission, question bank, quiz time limits, saved quiz drafts, partial credit, essay questions, manual changes to quiz scores, importing grades, conditional access, certificates, badges and activity reports.
+Third-party plugins, SCORM/H5P/LTI, single sign-on, changing users in bulk, private messaging, nested forum replies, forum attachments, anonymous posts, unread markers, graded posts, custom roles, copying single sections or items, exporting a course, rubrics, group submission, question bank, quiz time limits, saved quiz drafts, partial credit, essay questions, manual changes to quiz scores, importing grades, conditional access, certificates, badges and activity reports.
 
 ## Milestones
 
@@ -81,6 +82,7 @@ Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private me
 | M18 | Copying a course |
 | M19 | Gradebook as an Excel file |
 | M20 | Browser tests in Firefox and WebKit |
+| M21 | Adding many users at once |
 
 
 ## Non-functional requirements

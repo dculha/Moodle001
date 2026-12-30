@@ -9,7 +9,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 from helpers import edit
 
-from identity import services
+from identity import invitations, services
 from identity.forms import PasswordChangeForm, SetPasswordForm
 from identity.rules import check_own_admin_access
 
@@ -175,7 +175,7 @@ def test_user_is_kept_when_the_invitation_cannot_be_sent(admin_client, monkeypat
     def fail(*args, **kwargs):
         raise ConnectionRefusedError
 
-    monkeypatch.setattr(services, "send_mail", fail)
+    monkeypatch.setattr(invitations, "send_mail", fail)
     response = admin_client.post(
         reverse("user_create"), {"name": "Bob", "email": "bob@example.com"}, follow=True
     )

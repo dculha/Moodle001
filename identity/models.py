@@ -3,6 +3,8 @@ from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
 
+from .rules import NAME_LENGTH
+
 
 class UserManager(BaseUserManager):
     def create_user(self, email, name, password=None, **extra):
@@ -24,7 +26,7 @@ class UserManager(BaseUserManager):
 
 class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True)
-    name = models.CharField(max_length=150)
+    name = models.CharField(max_length=NAME_LENGTH)
     is_admin = models.BooleanField(
         default=False, help_text="LMS administrator, a system-wide role."
     )
@@ -72,3 +74,15 @@ class PasswordResetRequest(models.Model):
     site = models.CharField(max_length=300, help_text="For the link, with http or https.")
     created_at = models.DateTimeField()
     send_after = models.DateTimeField()
+
+
+class Invitation(models.Model):
+    """Waits for the `send_emails` command. Holds no link."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    site = models.CharField(max_length=300, help_text="For the link, with http or https.")
+    created_at = models.DateTimeField()
+    send_after = models.DateTimeField()
+
+    def __str__(self):
+        return f"Invitation for {self.user}"

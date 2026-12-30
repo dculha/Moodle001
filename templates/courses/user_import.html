@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Add many users – LMS{% endblock %}
+{% block content %}
+<h1>Add many users</h1>
+<p>New people get an account and an email to choose a password. People who already have an account keep it as it is. You see the result before anything is saved.</p>
+<form method="post">
+  {% csrf_token %}
+  <div class="col-md-8">{% include "includes/form_fields.html" %}</div>
+  <button class="btn {% if plan.can_save %}btn-outline-primary{% else %}btn-primary{% endif %}" name="action" value="check">Check list</button>
+  <a class="btn btn-link" href="{% url 'user_list' %}">Cancel</a>
+  {% if plan %}
+  <h2 class="mt-4">Result{% if plan.course %} for {{ plan.course.title }}{% endif %}</h2>
+  {% if plan.mistakes %}
+  <div class="alert alert-danger" role="alert">
+    <p>{{ plan.mistakes|length }} line{{ plan.mistakes|length|pluralize }} with a mistake. Correct the list above and check it again. Nothing was saved.</p>
+    <ul class="mb-0">{% for row in plan.mistakes %}<li class="text-break">Line {{ row.person.line }}{% if row.person.email %}, {{ row.person.email }}{% endif %}: {{ row.mistake }}</li>{% endfor %}</ul>
+  </div>
+  {% elif not plan.can_save %}
+  <p role="status">There is nothing to do: {% if plan.course %}everyone on the list is already a student in this course{% else %}everyone on the list already has an account{% endif %}.</p>
+  {% else %}
+  <p role="status">Nothing is saved yet. New accounts: {{ plan.new_count }}.{% if plan.course %} Students to enrol: {{ plan.enrol_count }}.{% endif %}</p>
+  <input type="hidden" name="seen_version" value="{{ plan.version }}">
+  <button class="btn btn-primary mb-3" name="action" value="save">Save this list</button>
+  {% endif %}
+  <div class="table-responsive position-relative" tabindex="0" role="region" aria-label="Everyone on the list">
+    <table class="table">
+      <thead><tr><th scope="col">Line</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Account</th>{% if plan.course %}<th scope="col">Course</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for row in plan.rows %}
+        <tr>
+          <td>{{ row.person.line }}</td>
+          <td>{{ row.person.name }}</td>
+          <td>{{ row.person.email }}</td>
+          <td>{% if row.mistake %}<span class="badge text-bg-danger">Mistake</span>{% elif row.is_new %}New{% else %}Exists{% if row.user.name != row.person.name %} as {{ row.user.name }}{% endif %}{% endif %}</td>
+          {% if plan.course %}<td>{% if row.mistake %}–{% elif not row.enrols %}Already a student{% elif row.enrolment %}Will be enrolled again{% else %}Will be enrolled{% endif %}</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}

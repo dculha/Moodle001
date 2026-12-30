@@ -294,6 +294,7 @@ def people():
             url("enrol", course.pk) + "?q=a",
             url("user_list"),
             url("user_create"),
+            url("user_import"),
             url("user_edit", teacher.pk),
             url("full_log"),
             url("full_log") + "?action=unknown",
@@ -396,6 +397,28 @@ def test_an_edit_conflict_is_accessible(open_browser):
             assert page.get_by_label("Title").input_value() == "Mine"
             assert not find_violations(page)
             assert not page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+
+
+def test_the_result_of_a_pasted_list_is_accessible(open_browser):
+    good = "Ayşe Kaya\tayse@example.com\nSam\tsam@example.com"
+    for viewport in (DESKTOP, NARROW):
+        for name, page, _ in open_browser(viewport):
+            if name != "Ada":
+                continue
+            page.goto(url("user_import"))
+            page.get_by_label("Enrol them as students in").select_option(index=1)
+            for people in (f"{good}\nX\ta-long-address-without-an-at-sign.example.com", good):
+                page.get_by_label("People", exact=True).fill(people)
+                page.get_by_role("button", name="Check list").click()
+                if people == good:
+                    assert "New accounts: 1." in page.get_by_role("status").inner_text()
+                    assert page.get_by_role("button", name="Save this list").is_visible()
+                else:
+                    assert "Line 3" in page.get_by_role("alert").inner_text()
+                assert not find_violations(page)
+                assert not page.evaluate(
+                    "document.documentElement.scrollWidth > window.innerWidth"
+                )
 
 
 def test_keyboard(open_browser, browser_name):

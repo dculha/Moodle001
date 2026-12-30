@@ -6,7 +6,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from . import services
 from .forms import ProfileForm, UserForm
-from .hooks import profile_panels
+from .hooks import profile_panels, user_list_links
 from .policy import require_admin
 
 USERS_PER_PAGE = 25
@@ -31,7 +31,8 @@ def user_list(request):
     search = request.GET.get("q", "").strip()
     users = services.list_users(request.user, search)
     page = Paginator(users, USERS_PER_PAGE).get_page(request.GET.get("page"))
-    return render(request, "identity/user_list.html", {"page": page, "search": search})
+    context = {"page": page, "search": search, "links": user_list_links}
+    return render(request, "identity/user_list.html", context)
 
 
 @require_http_methods(["GET", "POST"])

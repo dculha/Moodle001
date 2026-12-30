@@ -27,6 +27,7 @@
 | **Tick** | None besides its relationships | A page, file, link or video that a student marked as done; at most one per enrolment per item |
 | **Sign-in failure** | hashed email or network address, time | Deleted after 15 minutes |
 | **Password reset request** | email, site, time | Deleted once sent; holds no link, and may be for an address without an account |
+| **Invitation** | site, time | An email that waits to be sent to a new user from a pasted list; holds no link, deleted once sent |
 | **Notification settings** | grades on, announcements on | At most one per user; without them both are on |
 | **Notification** | time | An email that waits to be sent to one enrolment, about one announcement or one grade; deleted with it or once sent |
 | **StoredFile** | original name, size, type, storage location | Used by file items and submissions |

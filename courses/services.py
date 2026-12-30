@@ -183,7 +183,7 @@ def enrol(actor, course_id, *, email, role):
         raise ValidationError(
             f"{user.name} was a teacher in this course. Ask an administrator to enrol them."
         )
-    _check_role_change(enrolment, role)
+    check_role_change(enrolment, role)
     old_role = enrolment.get_role_display()
     enrolment.role, enrolment.is_active = role, True
     enrolment.save(update_fields=["role", "is_active"])
@@ -209,7 +209,7 @@ def change_role(actor, course_id, enrolment_id, *, role):
     require_admin(actor)
     course, _ = require_change(actor, course_id)
     enrolment = _get_active_enrolment(course, enrolment_id)
-    _check_role_change(enrolment, role)
+    check_role_change(enrolment, role)
     if role != enrolment.role:
         old_role = enrolment.get_role_display()
         enrolment.role = Role(role)
@@ -222,7 +222,7 @@ def _record(actor, action, enrolment, **values):
     audit.record(actor, action, subject=enrolment.user, course=enrolment.course, **values)
 
 
-def _check_role_change(enrolment, role):
+def check_role_change(enrolment, role):
     if role != enrolment.role and has_work(enrolment):
         raise ValidationError(
             f"{enrolment.user.name} has work or grades in this course, so their role "

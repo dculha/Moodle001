@@ -11,7 +11,7 @@ Each module is a Django app.
 | Module | Owns | Depends on |
 |---|---|---|
 | **Audit** | Log entries | None |
-| **Identity** | User, sign-in and its limits, password reset, check for simultaneous edits | Audit |
+| **Identity** | User, sign-in and its limits, password reset, invitations, check for simultaneous edits | Audit |
 | **Files** | StoredFile, upload checks, storage | None |
 | **Courses** | Category, Course, Enrolment, Section, CourseItem | Identity, Files, Audit |
 | **Announcements** | Announcement | Courses |
@@ -31,6 +31,7 @@ Dependencies go one way only. Where a module needs an answer from one built on t
 - Courses leaves room next to each item, and for a note below each course on the dashboard. Completion fills both.
 - Courses tells when a course is copied, in the same transaction. Assignments, Quizzes and Grading then copy their own part.
 - Announcements and Grading tell when an announcement is posted and grades are released, in the same transaction. Notifications listens.
+- Identity shows links on the list of users. Courses adds the page for adding many users, because it can also enrol them.
 - Identity leaves room on the profile page, and its email command also empties the queues of other modules. Notifications uses both.
 - Assignments asks "is this graded?" before accepting work, whether a new maximum grade is allowed, and for the grades to show on its pages. Grading answers.
 
@@ -52,10 +53,11 @@ Django models mix data and database code, so rules are kept in separate plain fu
 | Files keep a random name on disk, and their type is decided from the extension and contents | Uploaded names and the browser's claims cannot be trusted |
 | Copying a course duplicates its files | Replacing a file deletes the old one, which would break the other course |
 | Grades are downloaded as an Excel file, not CSV | Excel reads CSV by the computer's regional settings, so with Turkish ones columns and decimals can go wrong; CSV cells can also turn into formulas |
+| Lists of users are pasted, not uploaded | No files to open, and no trouble with separators and Turkish letters in CSV files |
 | Server-rendered pages, no separate frontend or API | Avoids building and testing two applications |
 | The use cases write the log themselves, in the same transaction | A database trigger would not know who made the change; the log pages are in Courses, because Audit knows no courses |
 | Wrong passwords are counted in the database | The site runs as several processes, and no other shared storage is needed |
-| Password reset requests and notifications wait in the database for a command | Avoids installing a task queue; the command must run next to the site |
+| Password reset requests, invitations for a list and notifications wait in the database for a command | Avoids installing a task queue; the command must run next to the site |
 | Django's built-in admin is not installed; if added later, it is a developer tool only | It would bypass our permission checks and rules |
 
 ## Known limitations

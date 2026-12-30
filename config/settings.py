@@ -141,7 +141,7 @@ EMAIL_TIMEOUT = 10  # seconds; invitations are sent while the page loads
 # Whether password resets wait for `manage.py send_emails`. Otherwise they are sent at
 # once, which makes the page slower for addresses that have an account.
 QUEUE_EMAILS = os.environ.get("LMS_QUEUE_EMAILS", "0" if DEBUG else "1") == "1"
-# Only in development, where emails are just printed. Elsewhere there can be many, and
+# Also for invitations to many people. Only in development, where emails are just printed. Elsewhere there can be many, and
 # a slow mail server would hold up the page.
 SEND_NOTIFICATIONS_AT_ONCE = DEBUG and not QUEUE_EMAILS
 DEFAULT_FROM_EMAIL = os.environ.get("LMS_EMAIL_FROM", "lms@localhost")

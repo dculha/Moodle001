@@ -106,5 +106,6 @@ About 25 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Comm
 15. **Copy a course** as an admin and leave the days empty. Is the error read together with its field, and the help text too?
 16. **Download the grades** as a teacher and open the file. Does the link say what it does, and are unreleased grades read as such?
 17. **Without VoiceOver**, open a long discussion in Safari and press Option+Tab past the last button until the focus is at the top again. Is "Skip to content" visible?
+18. **Paste a list of users** as an admin, with one invalid address. Is it read out that there are mistakes, and is each one read with its line?
 
 Note the date and any problems here.

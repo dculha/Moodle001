@@ -7,7 +7,7 @@ from files.rules import MAX_SIZE
 from identity.editing import EditConflict
 from identity.forms import BootstrapMixin, EditMixin
 
-from .models import Category, ItemType, Role, Section
+from .models import Category, Course, ItemType, Role, Section
 from .rules import is_due_year
 
 MARKDOWN_HELP = (
@@ -80,6 +80,23 @@ class JoinForm(BootstrapMixin, forms.Form):
         max_length=50,
         widget=forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "characters"}),
         help_text="Your teacher gives you this code. It looks like ABCDE-FGH23.",
+    )
+
+
+class ImportForm(BootstrapMixin, forms.Form):
+    people = forms.CharField(
+        label="People",
+        max_length=200_000,
+        strip=False,  # keeps the line numbers right
+        widget=forms.Textarea(attrs={"rows": 10, "wrap": "off", "spellcheck": "false"}),
+        help_text="One person per line: the name, then the email address. You can copy these "
+        "two columns from a spreadsheet, without the row of headings.",
+    )
+    course = forms.ModelChoiceField(
+        Course.objects.filter(is_archived=False).order_by("code"),
+        label="Enrol them as students in",
+        required=False,
+        empty_label="No course",
     )
 
 

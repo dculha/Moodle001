@@ -24,6 +24,7 @@
 | UC-20 | Get emails about news | Student, teacher | Released grades and new announcements are emailed, without points, feedback or text, to those who can open them at that moment; everyone can turn each kind off |
 | UC-21 | Copy a course | Admin | The copy has the same content, quizzes and weights, with moved due dates; it starts hidden and holds nothing about people; changing one course never changes the other; if anything fails, nothing is copied, except that an archived course is copied without items whose file is missing |
 | UC-22 | Download grades | Teacher, admin | The Excel file shows the same grades and totals as the gradebook, and marks what is not released; names and titles are never formulas; students cannot download it |
+| UC-23 | Add many users | Admin | A pasted list is checked and shown before anything is saved; new people get an account and an invitation, and are enrolled if a course is chosen; existing accounts never change; with any mistake, nothing is saved |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -119,3 +120,7 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 88. **Downloading grades:** teachers of the course and admins, also in archived courses. The file holds the name, email address and status of each student in the gradebook, their points and their total, but no feedback. It is made for each download and not kept.
 89. **Unreleased grades in the file:** included, shown as "not released", and listed on the second sheet. They do not count in the total, as in the gradebook.
 90. **After the download:** the file is outside the control of the site, and the page says so. Downloads are not logged, because the log holds changes only.
+91. **Pasting a list:** only admins. One person per line, with the name and then the email address, as copied from two columns of a spreadsheet, up to 500 lines. Empty lines are skipped.
+92. **Checking a list:** the page first shows what would happen to each person. Mistakes are a missing name, an invalid or repeated address, a suspended user, and a teacher of the chosen course. If the list, the accounts or the course change after the check, the new result is shown and nothing is saved.
+93. **People with an account:** are found by email address and keep their name and role. If a course is chosen, those who are not in it become students, including people who were unenrolled earlier. A former teacher becomes one only under rule 13.
+94. **Invitations for a list:** wait in the database for the command that sends emails, after password resets and before notifications. The link is made when the email is sent, so its 3 days start then. Nothing is sent to someone who was suspended or chose a password in the meantime. A failed email is tried again for a day; after that the user can ask for a password reset.

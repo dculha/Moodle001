@@ -12,7 +12,7 @@ python3.13 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # se
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser                                  # first LMS administrator
 .venv/bin/python manage.py runserver                                        # emails print here
-.venv/bin/python manage.py send_emails                                      # password resets, needed when LMS_DEBUG=0
+.venv/bin/python manage.py send_emails                                      # queued emails, needed when LMS_DEBUG=0
 .venv/bin/pytest                                                            # all tests
 .venv/bin/pytest tests/test_foundation.py::test_home_page_loads             # one test
 .venv/bin/python manage.py makemigrations --check --dry-run                 # missing migrations?
@@ -25,7 +25,7 @@ PostgreSQL 17 must be running locally with a role `lms` (password `lms`, `CREATE
 
 A modular monolith with server-rendered pages. `docs/` is the source of truth: `requirements.md` (scope), `use-cases.md` (acceptance criteria and agreed rules), `domain-model.md` (entities and invariants), `architecture.md` (modules, layers, decisions), `quality-report.md` (measured results). Update these when a decision changes.
 
-- Each module is a Django app. They are `audit`, `identity`, `files`, `courses`, `announcements`, `forums`, `assignments`, `quizzes`, `grading`, `deadlines` and `completion`. Dependencies go one way, as listed in `architecture.md`.
+- Each module is a Django app. They are `audit`, `identity`, `files`, `courses`, `announcements`, `forums`, `assignments`, `quizzes`, `grading`, `deadlines`, `completion` and `notifications`. Dependencies go one way, as listed in `architecture.md`.
 - Permission checks and transactions belong in the application layer, not in views or templates. Domain rules are plain functions or classes testable without a database.
 - `LoginRequiredMiddleware` protects every page; mark public views with `login_not_required`. Role checks go through `identity/policy.py`, called from each app's `services.py`; domain rules go in `rules.py`.
 - Anything inside a course goes through `courses/policy.py`: `require_view`, `require_manage` or, for writes, `require_change` inside a transaction (it locks the course and refuses archived ones). Users who may not see a course get 404, not 403.
@@ -45,6 +45,7 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - `identity.User` signs in by email, case-insensitively. `is_admin` is the LMS administrator role; `is_superuser` is only Django's own flag. Teacher and student are per-course roles and never belong on `User`. Suspend users with `is_active=False` rather than deleting them.
 - Forms that edit shared data use `EditMixin`: call `form.track(values)` in the view, pass `form.form_version` to the service, and call `identity.editing.check_version` there after locking. Tests send such forms with `helpers.edit`.
 - Password reset emails go through `identity/password_reset.py`. Queue every request, with or without an account, and never store a link.
+- Notification emails never contain points, feedback or announcement text. Check access and settings when sending, not when queueing.
 - New pages belong in the list in `tests/test_accessibility.py`. Give wide tables `table-responsive position-relative`, and keep links off grey backgrounds: Bootstrap's blue is too pale there.
 - `scripts/backup.py` and `scripts/restore.py` must keep refusing to overwrite data.
 

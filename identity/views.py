@@ -6,6 +6,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from . import services
 from .forms import ProfileForm, UserForm
+from .hooks import profile_panels
 from .policy import require_admin
 
 USERS_PER_PAGE = 25
@@ -18,7 +19,11 @@ def profile(request):
         services.update_profile(request.user, **form.cleaned_data)
         messages.success(request, "Your profile was saved.")
         return redirect("profile")
-    return render(request, "identity/profile.html", {"form": form})
+    panels = [
+        {"template": template, "entries": get_entries(request.user)}
+        for template, get_entries in profile_panels
+    ]
+    return render(request, "identity/profile.html", {"form": form, "panels": panels})
 
 
 @require_GET

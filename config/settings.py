@@ -34,7 +34,8 @@ INSTALLED_APPS = [
     "assignments",
     "quizzes",
     "grading",
-    "completion",  # last, so that progress comes right above the content
+    "completion",  # after announcements, so that progress comes right above the content
+    "notifications",
 ]
 
 MIDDLEWARE = [
@@ -95,6 +96,12 @@ AUTH_PASSWORD_VALIDATORS = [
 # The name is stored in "name", which Django does not check by default.
 AUTH_PASSWORD_VALIDATORS[0]["OPTIONS"] = {"user_attributes": ("name", "email")}
 
+# The start of links in emails that no page request leads to.
+SITE_URL = os.environ.get(
+    "LMS_SITE_URL",
+    f"https://{ALLOWED_HOSTS[0].lstrip('.')}" if ALLOWED_HOSTS else "http://localhost:8000",
+).rstrip("/")
+
 # How many web servers pass requests on to the site. With the wrong number, visitors
 # can fake the network address by which sign-in attempts are limited.
 PROXY_COUNT = int(os.environ.get("LMS_PROXY_COUNT", "0"))
@@ -122,8 +129,9 @@ EMAIL_HOST_USER = os.environ.get("LMS_EMAIL_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("LMS_EMAIL_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("LMS_EMAIL_TLS", "0") == "1"
 EMAIL_TIMEOUT = 10  # seconds; invitations are sent while the page loads
-# Whether password reset emails wait for `manage.py send_emails`. Otherwise they are
-# sent at once, which makes the page slower for addresses that have an account.
+# Whether password resets and notifications wait for `manage.py send_emails`. Otherwise
+# they are sent at once, which makes pages slower. For password resets, that also shows
+# which addresses have an account.
 QUEUE_EMAILS = os.environ.get("LMS_QUEUE_EMAILS", "0" if DEBUG else "1") == "1"
 DEFAULT_FROM_EMAIL = os.environ.get("LMS_EMAIL_FROM", "lms@localhost")
 

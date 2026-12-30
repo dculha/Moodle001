@@ -13,4 +13,5 @@ urlpatterns = [
     path("", include("grading.urls")),
     path("", include("deadlines.urls")),
     path("", include("completion.urls")),
+    path("", include("notifications.urls")),
 ]

@@ -42,12 +42,13 @@ def request_password_reset(email, site):
 
 def send_queued():
     """Handle every request that is due."""
-    while _handle_next():
+    while handle_next():
         pass
 
 
 @transaction.atomic
-def _handle_next():
+def handle_next():
+    """Handle one request that is due, and say whether there was one."""
     now = timezone.now()
     request = (
         PasswordResetRequest.objects.select_for_update(skip_locked=True)

@@ -21,6 +21,7 @@
 | UC-17 | Weigh grades | Teacher, student | Teachers and admins divide assignments and quizzes into weighted categories; teachers and students see the same weighted total; students can check it but change nothing |
 | UC-18 | Track progress | Student, teacher | Students mark content as done and undo it; assignments and quizzes follow the student's work; students see only their own progress, teachers everyone's in their course, without changing it |
 | UC-19 | Discuss | Student, teacher | Everyone who can open the course starts discussions and replies while its forum is on; authors edit and delete their own posts; teachers and admins pin, lock and delete; nobody else learns of them |
+| UC-20 | Get emails about news | Student, teacher | Released grades and new announcements are emailed, without points, feedback or text, to those who can open them at that moment; everyone can turn each kind off |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -75,7 +76,7 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 47. **Who sees the log:** admins see everything. Teachers see the log of their own courses, also when archived. Students see none.
 48. **Announcements:** visible at once to everyone who can open the course, with the author's name and the time. They stay if the author leaves. Students cannot post or reply.
 49. **Changing announcements:** any teacher of the course or admin can edit and delete them, after a confirmation. An edited one shows when it was edited, and keeps its author and place. Not possible in archived courses.
-50. **Where announcements appear:** the latest 3 on the course page, and the latest 5 of the past 14 days on the dashboard, for the user's courses that are not archived. No emails are sent.
+50. **Where announcements appear:** the latest 3 on the course page, and the latest 5 of the past 14 days on the dashboard, for the user's courses that are not archived. They are also emailed (rule 78).
 51. **Join codes:** each course can have one, off by default. It is random, 10 characters long and without look-alikes such as O and 0. Capitals, spaces and dashes do not matter. Replacing it or turning it off stops the old one at once, and students who joined stay.
 52. **Joining:** takes effect at once and always as a student. It works only while the course is visible and not archived. Every code that does not work gives the same message, so that it reveals nothing about the course. It is logged as an enrolment.
 53. **After unenrolment:** a code no longer works for that user. A teacher or admin has to enrol them again, because removing a student would otherwise have no effect. With a working code, the user is told so. This shows that the code works, but they already know the course and still cannot join.
@@ -97,8 +98,13 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 69. **Own posts:** only the author can edit a post, which then shows when it was edited. Authors can delete their replies, and a discussion that they started while it has no replies. A deleted reply loses its text and author's name, but its place shows that there was one.
 70. **Moderation:** teachers of the course and admins can pin and lock discussions and delete any post or discussion, but not edit someone else's words. A locked discussion accepts no replies from anyone; posts in it can still be edited and deleted.
 71. **Deleted by someone else:** logged with who did it, the author and the title of the discussion, never the text. Deleting a discussion adds one entry for each other author, with their number of posts.
-72. **Forums over time:** read-only in archived courses. Posts stay, with the name, when their author leaves the course. Nothing is emailed.
+72. **Forums over time:** read-only in archived courses. Posts stay, with the name, when their author leaves the course. Forum posts are not emailed.
 73. **Sign-in attempts:** after 10 wrong passwords for one email address within 15 minutes, signing in with it is refused, also with the right password, until the oldest of them is 15 minutes ago. The message is the same whether or not the account exists. Signing in or choosing a new password through an emailed link starts the count again. This lets others keep someone from signing in for a while; without a limit, guessing could go on forever.
 74. **Attempts from one network:** at most 100 wrong passwords within 15 minutes, for all accounts together. It is higher because a classroom can share one network address.
 75. **Editing at the same time:** if a user, course, section, item, assignment, quiz or grade was changed after the page for editing it was opened, nothing is saved. The page keeps what was entered, shows the present values that differ, and saving again replaces them. Sending the same change twice is not refused. A chosen file has to be chosen again, because browsers forget it; saving without it is refused once.
 76. **Password reset emails:** sent by a separate command, usually within seconds. The page takes equally long for every address, so its speed does not reveal who has an account. If sending fails, it is tried again for a day.
+77. **Emails about grades:** each student whose grade is released gets one, with the course, the assignment and a link, but never the points or feedback, because email is not private. Changing a released grade sends nothing. A new grade after a removed one is emailed again once released.
+78. **Emails about announcements:** sent once to everyone enrolled in the course, except the author, with the title and a link. The text is left out, because it can still be corrected. Edits are not emailed.
+79. **Who gets no email:** whoever turned that kind off, was suspended or unenrolled, or cannot open the page. This is checked just before sending. Nothing is sent for archived courses, or after the announcement or grade was removed. What is posted or released while hidden from students is never emailed, also not when it becomes visible later.
+80. **Turning emails off:** on the profile page, separately for grades and announcements. Both are on until the user changes them. Password emails cannot be turned off.
+81. **Sending:** by the same command as password resets, which go first. Each recipient is separate, so when one email fails, only that one is tried again, for a day.

@@ -21,6 +21,7 @@ Each module is a Django app.
 | **Grading** | Grade, release, weights, course totals | Courses, Assignments, Quizzes, Audit |
 | **Deadlines** | Nothing; collects due dates | Courses, Assignments, Quizzes, Grading |
 | **Completion** | Tick, progress | Courses, Assignments, Quizzes |
+| **Notifications** | Notification, settings for emails | Identity, Courses, Announcements, Assignments, Grading |
 
 Dependencies go one way only. Where a module needs an answer from one built on top of it, it defines a small hook in `hooks.py` that the other fills in at startup:
 
@@ -28,6 +29,8 @@ Dependencies go one way only. Where a module needs an answer from one built on t
 - Courses shows links on the course page for modules above it. Grading adds "Grades", and Forums "Forum" while it is on.
 - Courses leaves room for panels on the course page and the dashboard. Announcements fills both, Deadlines the dashboard, and Completion the course page.
 - Courses leaves room next to each item, and for a note below each course on the dashboard. Completion fills both.
+- Announcements and Grading tell when an announcement is posted and grades are released, in the same transaction. Notifications listens.
+- Identity leaves room on the profile page, and its email command also empties the queues of other modules. Notifications uses both.
 - Assignments asks "is this graded?" before accepting work, whether a new maximum grade is allowed, and for the grades to show on its pages. Grading answers.
 
 ## Layers within a module
@@ -49,7 +52,7 @@ Django models mix data and database code, so rules are kept in separate plain fu
 | Server-rendered pages, no separate frontend or API | Avoids building and testing two applications |
 | The use cases write the log themselves, in the same transaction | A database trigger would not know who made the change; the log pages are in Courses, because Audit knows no courses |
 | Wrong passwords are counted in the database | The site runs as several processes, and no other shared storage is needed |
-| Password reset requests wait in the database for a command | Avoids installing a task queue; the command must run next to the site |
+| Password reset requests and notifications wait in the database for a command | Avoids installing a task queue; the command must run next to the site |
 | Django's built-in admin is not installed; if added later, it is a developer tool only | It would bypass our permission checks and rules |
 
 ## Known limitations

@@ -25,6 +25,7 @@ from identity.editing import check_version
 from quizzes.models import Attempt, Quiz
 from quizzes.services import get_course_results, list_course_quizzes
 
+from .hooks import grades_released
 from .models import CategorisedItem, Grade, GradeCategory
 from .rules import calculate_total, calculate_weighted_total, check_points, check_weights
 
@@ -156,6 +157,8 @@ def release_grades(actor, course_id, item_id):
         )
         for grade in grades
     )
+    for notify in grades_released:
+        notify(assignment, grades)
     return len(grades)
 
 

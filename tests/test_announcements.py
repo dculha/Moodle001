@@ -64,7 +64,7 @@ def test_teacher_posts_from_the_course_page(as_user, teacher, student, course):
 def test_posting_in_a_hidden_course_says_so(as_user, teacher, course):
     Course.objects.update(is_visible=False)
     response = as_user(teacher).post(url("announcement_create", course.pk), DATA, follow=True)
-    assert "Students see it once the course is visible." in response.content.decode()
+    assert "Students see it once the course is visible, but are not emailed" in response.content.decode()
 
 
 @pytest.mark.parametrize("field, value", [("title", ""), ("title", "x" * 201), ("text", " ")])

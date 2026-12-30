@@ -4,14 +4,22 @@ import time
 from django.core.management.base import BaseCommand
 from django.db import OperationalError, close_old_connections, connection
 
-from identity.password_reset import send_queued
+from identity import password_reset
+from identity.hooks import email_queues
 
 logger = logging.getLogger(__name__)
 PAUSE = 5  # seconds
 
 
+def send_queued():
+    """Empty the queues. After each email it starts at the first again, so that a
+    password reset never waits for many notifications."""
+    while any(handle_next() for handle_next in (password_reset.handle_next, *email_queues)):
+        pass
+
+
 class Command(BaseCommand):
-    help = "Sends queued password reset emails. Keep it running next to the site."
+    help = "Sends queued emails. Keep it running next to the site."
 
     def add_arguments(self, parser):
         parser.add_argument("--once", action="store_true", help="Stop when the queue is empty.")

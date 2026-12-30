@@ -46,6 +46,7 @@ A user can be a teacher in one course and a student in another.
 | FR-19 | Gradebook | Weighted grade categories |
 | FR-20 | Communication | Course announcements |
 | FR-21 | Communication | One discussion forum per course |
+| FR-27 | Communication | Emails about released grades and announcements, which users can turn off |
 | FR-23 | Progress | List of deadlines, and activity completion |
 | FR-26 | Administration | Audit log of grade, role and enrolment changes |
 
@@ -74,6 +75,7 @@ Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private me
 | M14 | Activity completion |
 | M15 | Course forums |
 | M16 | Hardening: limited sign-in attempts, no overwritten edits, queued password reset emails |
+| M17 | Email notifications for released grades and announcements |
 
 
 ## Non-functional requirements

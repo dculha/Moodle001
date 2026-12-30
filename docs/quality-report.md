@@ -1,6 +1,6 @@
 # Quality report
 
-Measured on 29 December 2026, at the end of M6. Performance was measured again on 30 December 2026, at the end of M16, with quizzes, the log, announcements, deadlines, grade weights, progress and forums.
+Measured on 29 December 2026, at the end of M6. Performance was measured again on 30 December 2026, at the end of M17, with quizzes, the log, announcements, deadlines, grade weights, progress, forums and notifications.
 
 | ID | Target | Result |
 |---|---|---|
@@ -18,25 +18,26 @@ Measured on 29 December 2026, at the end of M6. Performance was measured again o
 
 | Page | Requests | Average | 95% within |
 |---|---|---|---|
-| Signing in | 50 | 178 ms | 190 ms |
-| Gradebook with 100 students | 7 | 96 ms | 107 ms |
-| Saving a grade | 18 | 88 ms | 200 ms |
-| Submitting a 0.5 MB file | 34 | 75 ms | 100 ms |
-| Log of all changes | 5 | 73 ms | 100 ms |
-| Posting a reply in the forum | 17 | 72 ms | 84 ms |
-| Handing in a quiz | 31 | 66 ms | 91 ms |
-| Marking an item as done | 37 | 61 ms | 84 ms |
-| Assignment page (student) | 111 | 53 ms | 67 ms |
-| Progress of 100 students | 7 | 48 ms | 56 ms |
-| Course page | 336 | 45 ms | 61 ms |
-| Dashboard | 63 | 45 ms | 55 ms |
-| Discussion | 36 | 39 ms | 53 ms |
-| Own grades | 70 | 34 ms | 46 ms |
-| Deadlines | 28 | 28 ms | 39 ms |
-| Forum | 37 | 28 ms | 39 ms |
-| **All requests** | **1,234** | **48 ms** | **100 ms** |
+| Signing in | 50 | 180 ms | 210 ms |
+| Gradebook with 100 students | 4 | 93 ms | 115 ms |
+| Saving a grade | 17 | 84 ms | 107 ms |
+| Submitting a 0.5 MB file | 39 | 78 ms | 120 ms |
+| Marking an item as done | 36 | 64 ms | 85 ms |
+| Posting a reply in the forum | 17 | 63 ms | 87 ms |
+| Log of all changes | 11 | 62 ms | 86 ms |
+| Handing in a quiz | 48 | 61 ms | 84 ms |
+| Posting an announcement to 100 students | 8 | 55 ms | 65 ms |
+| Assignment page (student) | 92 | 51 ms | 71 ms |
+| Course page | 345 | 47 ms | 62 ms |
+| Progress of 100 students | 6 | 47 ms | 62 ms |
+| Dashboard | 56 | 42 ms | 59 ms |
+| Discussion | 34 | 38 ms | 53 ms |
+| Own grades | 62 | 32 ms | 46 ms |
+| Deadlines | 38 | 32 ms | 45 ms |
+| Forum | 34 | 26 ms | 39 ms |
+| **All requests** | **1,270** | **47 ms** | **94 ms** |
 
-No request failed, and the slowest took 203 ms. Showing progress, added in M14, made the course page slower (30 ms on average in M13) and the dashboard slightly (34 ms). Forums changed neither, and limiting sign-in attempts did not make signing in slower. No page needed to be made faster.
+No request failed, and the slowest took 229 ms. Showing progress, added in M14, made the course page slower (30 ms on average in M13) and the dashboard slightly (34 ms). Forums changed neither, and limiting sign-in attempts did not make signing in slower. Queueing 100 emails takes little time (posting an announcement took 47 ms in M16). The emails themselves were not sent during the test. No page needed to be made faster.
 
 An earlier run in M8 was just as fast, but 2 of its 1,310 requests were lost. Gunicorn closed idle connections after 2 seconds, and a click at that moment got no answer. With clicks timed at that moment, 36 of 1,502 were lost, and none after the time was set to 75 seconds in `gunicorn.conf.py`.
 
@@ -96,5 +97,6 @@ About 25 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Comm
 11. **Mark an item as done** on the course page. Does the button name the item, and is it clear afterwards that it is done?
 12. **Read a discussion** in the forum and reply. Is it clear who wrote each post, and which post each button belongs to?
 13. **Edit a section** in two tabs and save both. Are the message and the present values read out in the second?
+14. **Turn off an email** on your profile. Are the two checkboxes read with their labels, and is it clear that it was saved?
 
 Note the date and any problems here.

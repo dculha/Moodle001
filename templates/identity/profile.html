@@ -10,5 +10,6 @@
     <button class="btn btn-primary">Save</button>
   </form>
   <p class="mt-3"><a href="{% url 'password_change' %}">Change your password</a></p>
+  {% for panel in panels %}{% include panel.template with entries=panel.entries %}{% endfor %}
 </div>
 {% endblock %}

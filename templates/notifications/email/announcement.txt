@@ -1,0 +1,10 @@
+{% autoescape off %}Hello {{ user.name }},
+
+There is a new announcement in {{ course.title }}: {{ title }}
+
+Read it here:
+
+{{ link }}
+
+You can turn these emails off in your profile: {{ profile_link }}
+{% endautoescape %}

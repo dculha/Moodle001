@@ -9,6 +9,7 @@ from django.utils import timezone
 from courses.policy import require_change, require_view
 from courses.services import list_own_enrolments
 
+from .hooks import announcement_posted
 from .models import Announcement
 
 ON_COURSE_PAGE = 3
@@ -49,9 +50,12 @@ def list_recent(actor):
 @transaction.atomic
 def add_announcement(actor, course_id, *, title, text):
     course, _ = require_change(actor, course_id)
-    return Announcement.objects.create(
+    announcement = Announcement.objects.create(
         course=course, author=actor, title=title, text=text, created_at=timezone.now()
     )
+    for notify in announcement_posted:
+        notify(announcement)
+    return announcement
 
 
 @transaction.atomic

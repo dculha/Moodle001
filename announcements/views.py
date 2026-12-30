@@ -51,7 +51,9 @@ def announcement_create(request, course_id):
         except ValidationError as error:
             form.add_error(None, error)
         else:
-            note = "" if course.is_visible else " Students see it once the course is visible."
+            note = "" if course.is_visible else (
+                " Students see it once the course is visible, but are not emailed about it."
+            )
             messages.success(request, f"{announcement.title} was posted.{note}")
             return redirect("announcement_list", course_id)
     context = {"course": course, "form": form, "heading": "Post announcement"}

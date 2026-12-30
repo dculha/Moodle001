@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ discussion.title }} – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+<p class="d-flex flex-wrap column-gap-3"><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a> <a href="{% url 'forum' course.pk %}">All discussions</a></p>
+<h1 class="text-break">{{ discussion.title }}</h1>
+<p>{% include "forums/badges.html" %}</p>
+{% if not course.is_archived %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% if access.can_manage %}
+  <form method="post" action="{% if discussion.is_pinned %}{% url 'discussion_unpin' course.pk discussion.pk %}{% else %}{% url 'discussion_pin' course.pk discussion.pk %}{% endif %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% if discussion.is_pinned %}Unpin{% else %}Pin{% endif %}</button></form>
+  <form method="post" action="{% if discussion.is_locked %}{% url 'discussion_unlock' course.pk discussion.pk %}{% else %}{% url 'discussion_lock' course.pk discussion.pk %}{% endif %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% if discussion.is_locked %}Unlock{% else %}Lock{% endif %}</button></form>
+  {% endif %}
+  {% if can_delete %}<a class="btn btn-sm btn-outline-danger" href="{% url 'discussion_delete' course.pk discussion.pk %}">Delete discussion</a>{% endif %}
+</div>
+{% endif %}
+{% for row in rows %}
+{% with post=row.post %}
+<article class="border rounded p-3 mb-3 text-break" id="post-{{ post.pk }}" aria-labelledby="post-meta-{{ post.pk }}">
+  {% if post.is_deleted %}
+  <p class="text-body-secondary mb-0" id="post-meta-{{ post.pk }}">This reply was deleted.</p>
+  {% else %}
+  <p class="text-body-secondary" id="post-meta-{{ post.pk }}"><strong>{{ post.author.name }}</strong>{% if row.label %} <span class="badge text-bg-primary">{{ row.label }}</span>{% endif %}, {{ post.created_at|date:"j F Y, H:i" }}{% if post.edited_at %} · Edited {{ post.edited_at|date:"j F Y, H:i" }}{% endif %}</p>
+  {{ row.text }}
+  {% if not course.is_archived %}
+  {% if row.can_edit or row.can_delete %}
+  <div class="d-flex flex-wrap gap-2">
+    {% if row.can_edit %}<a class="btn btn-sm btn-outline-primary" href="{% url 'post_edit' course.pk discussion.pk post.pk %}">Edit<span class="visually-hidden"> your post of {{ post.created_at|date:"j F Y, H:i" }}</span></a>{% endif %}
+    {% if row.can_delete %}<a class="btn btn-sm btn-outline-danger" href="{% url 'reply_delete' course.pk discussion.pk post.pk %}">Delete<span class="visually-hidden"> the reply by {{ post.author.name }} of {{ post.created_at|date:"j F Y, H:i" }}</span></a>{% endif %}
+  </div>
+  {% endif %}
+  {% endif %}
+  {% endif %}
+</article>
+{% endwith %}
+{% endfor %}
+{% include "includes/pagination.html" %}
+{% if form.is_bound or not course.is_archived and not discussion.is_locked %}
+<h2 class="mt-4">Reply</h2>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "includes/form_fields.html" %}
+  <button class="btn btn-primary">Post reply</button>
+</form>
+{% elif course.is_archived %}
+<p>This course is archived, so nobody can reply.</p>
+{% else %}
+<p>This discussion is locked, so nobody can reply.</p>
+{% endif %}
+{% endblock %}

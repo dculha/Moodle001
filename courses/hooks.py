@@ -23,9 +23,19 @@ class AnyCheck:
 # has_work(enrolment): does this enrolment have submissions or grades?
 has_work = AnyCheck()
 
-# Links on the course page, for everyone who can open it: label to URL name.
-# The URL takes a course.
-course_links = {}
+
+@dataclass(frozen=True)
+class CourseLink:
+    """`page` is the name of a URL that takes a course. `is_shown` takes the course
+    and the user's access to it."""
+
+    label: str
+    page: str
+    is_shown: Callable = lambda course, access: True
+
+
+# Links on the course page, for everyone who can open it.
+course_links = []
 
 
 @dataclass(frozen=True)

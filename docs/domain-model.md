@@ -20,6 +20,9 @@
 | **Attempt** | submitted time, points | One handed-in quiz of one enrolment; the points are worked out from the answers, and again when a question is corrected |
 | **Answer** | chosen option or text | At most one per question per attempt; unanswered questions have none |
 | **Announcement** | title, text, author, posted time, edited time | Belongs to one course |
+| **Forum** | on or off | At most one per course; without one it is off |
+| **Discussion** | title, pinned, locked | Belongs to one course |
+| **Post** | text, author, posted time, edited time, is-opening, is-deleted | Belongs to one discussion; the first is its opening post, the others are replies |
 | **Log entry** | time, action, who did it, whom it concerns, course, assignment or quiz, before, after, details | Never changed or deleted; names are copied as they were |
 | **Tick** | None besides its relationships | A page, file, link or video that a student marked as done; at most one per enrolment per item |
 | **StoredFile** | original name, size, type, storage location | Used by file items and submissions |
@@ -33,6 +36,7 @@
 - Enrolment 1 to many Attempt, Quiz 1 to many Attempt, Attempt 1 to many Answer
 - User 1 to many Enrolment, Course 1 to many Enrolment
 - Course 1 to many Announcement
+- Course 1 to 0..1 Forum, Course 1 to many Discussion, Discussion 1 to many Post
 - Course 1 to many Grade category, Grade category 1 to many CourseItem (assignments and quizzes; optional)
 - Enrolment 1 to many Tick, CourseItem 1 to many Tick
 - Enrolment 1 to many Submission, Assignment 1 to many Submission
@@ -54,6 +58,7 @@
 12. The weights of a course's grade categories add up to 100, and their names are unique, ignoring case.
 13. An item's grade category belongs to the course of the item.
 14. Only students of the item's course can tick an item, and never an assignment or quiz.
+15. A discussion has exactly one opening post, which is only deleted together with the discussion. A deleted reply has no text.
 
 ## Decisions
 

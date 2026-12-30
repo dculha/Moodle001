@@ -164,7 +164,7 @@ def course_detail(request, course_id):
         "access": access,
         "sections": content.list_sections(request.user, course_id),
         "item_types": ItemType.choices,
-        "course_links": course_links,
+        "course_links": [link for link in course_links if link.is_shown(course, access)],
         "panels": get_panels(course_panels, request.user, course_id),
         "item_panels": get_panels(item_panels, request.user, course_id),
     }

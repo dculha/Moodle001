@@ -1,6 +1,6 @@
 # Quality report
 
-Measured on 29 December 2026, at the end of M6. Performance was measured again on 30 December 2026, at the end of M14, with quizzes, the log, announcements, deadlines, grade weights and progress.
+Measured on 29 December 2026, at the end of M6. Performance was measured again on 30 December 2026, at the end of M15, with quizzes, the log, announcements, deadlines, grade weights, progress and forums.
 
 | ID | Target | Result |
 |---|---|---|
@@ -14,26 +14,29 @@ Measured on 29 December 2026, at the end of M6. Performance was measured again o
 
 ## Performance (NFR-1)
 
-`loadtest/run.py` starts the site with Gunicorn, without debug mode, and lets Locust act as 50 people for one minute: 44 students, 5 teachers and an admin. All sign in during the first 5 seconds, then wait 1 to 5 seconds between clicks. The database holds 500 users, 20 courses, 13,421 submissions, 10,040 grades, 7,440 quiz attempts, 20,080 log entries, 6,152 items marked as done and 600 announcements. Every student and teacher works in the same course, which has 100 students, 15 assignments and 3 quizzes of 10 questions. Each course has two grade categories.
+`loadtest/run.py` starts the site with Gunicorn, without debug mode, and lets Locust act as 50 people for one minute: 44 students, 5 teachers and an admin. All sign in during the first 5 seconds, then wait 1 to 5 seconds between clicks. The database holds 500 users, 20 courses, 13,421 submissions, 10,040 grades, 7,440 quiz attempts, 20,080 log entries, 6,152 items marked as done, 600 announcements and 12,600 forum posts. Every student and teacher works in the same course, which has 100 students, 15 assignments and 3 quizzes of 10 questions. Each course has two grade categories.
 
 | Page | Requests | Average | 95% within |
 |---|---|---|---|
-| Signing in | 50 | 176 ms | 190 ms |
-| Saving a grade | 16 | 85 ms | 117 ms |
-| Gradebook with 100 students | 12 | 84 ms | 100 ms |
-| Submitting a 0.5 MB file | 32 | 83 ms | 110 ms |
-| Log of all changes | 4 | 66 ms | 75 ms |
-| Marking an item as done | 53 | 63 ms | 80 ms |
-| Handing in a quiz | 45 | 62 ms | 79 ms |
-| Assignment page (student) | 114 | 53 ms | 71 ms |
-| Course page | 374 | 45 ms | 62 ms |
-| Progress of 100 students | 4 | 43 ms | 58 ms |
-| Dashboard | 64 | 40 ms | 55 ms |
-| Own grades | 76 | 34 ms | 46 ms |
-| Deadlines | 40 | 30 ms | 42 ms |
-| **All requests** | **1,256** | **47 ms** | **95 ms** |
+| Signing in | 50 | 178 ms | 200 ms |
+| Gradebook with 100 students | 4 | 98 ms | 107 ms |
+| Submitting a 0.5 MB file | 34 | 82 ms | 110 ms |
+| Saving a grade | 20 | 79 ms | 115 ms |
+| Posting a reply in the forum | 18 | 71 ms | 89 ms |
+| Log of all changes | 7 | 65 ms | 78 ms |
+| Marking an item as done | 42 | 64 ms | 81 ms |
+| Handing in a quiz | 36 | 61 ms | 86 ms |
+| Assignment page (student) | 90 | 52 ms | 70 ms |
+| Course page | 335 | 45 ms | 60 ms |
+| Dashboard | 59 | 42 ms | 56 ms |
+| Discussion | 44 | 38 ms | 58 ms |
+| Progress of 100 students | 3 | 37 ms | 41 ms |
+| Own grades | 55 | 34 ms | 49 ms |
+| Deadlines | 39 | 30 ms | 42 ms |
+| Forum | 45 | 27 ms | 38 ms |
+| **All requests** | **1,229** | **47 ms** | **98 ms** |
 
-No request failed, and the slowest took 192 ms. Showing progress made the course page slower (30 ms on average in M13) and the dashboard slightly (34 ms). No page needed to be made faster.
+No request failed, and the slowest took 209 ms. Showing progress, added in M14, made the course page slower (30 ms on average in M13) and the dashboard slightly (34 ms). Forums changed neither. No page needed to be made faster.
 
 An earlier run in M8 was just as fast, but 2 of its 1,310 requests were lost. Gunicorn closed idle connections after 2 seconds, and a click at that moment got no answer. With clicks timed at that moment, 36 of 1,502 were lost, and none after the time was set to 75 seconds in `gunicorn.conf.py`.
 
@@ -91,5 +94,6 @@ About 25 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Comm
 9. **Join a course** with a wrong code. Is the error read together with the Code field?
 10. **Open your grades** in a course with weights. Is the weights table read with its headings, and each result with its category?
 11. **Mark an item as done** on the course page. Does the button name the item, and is it clear afterwards that it is done?
+12. **Read a discussion** in the forum and reply. Is it clear who wrote each post, and which post each button belongs to?
 
 Note the date and any problems here.

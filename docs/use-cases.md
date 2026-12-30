@@ -20,6 +20,7 @@
 | UC-16 | See deadlines | Student, teacher | Due dates of all the user's courses in one list, soonest first; students see what still needs work, and nothing that they cannot open |
 | UC-17 | Weigh grades | Teacher, student | Teachers and admins divide assignments and quizzes into weighted categories; teachers and students see the same weighted total; students can check it but change nothing |
 | UC-18 | Track progress | Student, teacher | Students mark content as done and undo it; assignments and quizzes follow the student's work; students see only their own progress, teachers everyone's in their course, without changing it |
+| UC-19 | Discuss | Student, teacher | Everyone who can open the course starts discussions and replies while its forum is on; authors edit and delete their own posts; teachers and admins pin, lock and delete; nobody else learns of them |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -68,7 +69,7 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 41. **Quiz changed while open:** if the teacher changes what a student sees while they take the quiz, nothing is saved and the student is shown the new version with their answers kept. A change to only the correct answers is not mentioned, because that would give them away.
 42. **Submitting twice:** sending the same quiz page twice, for example with a double click, uses one attempt.
 43. **Reopening a quiz:** a teacher who moves a passed due date into the future is warned once if the quiz has attempts, because students could already see the correct answers.
-44. **What is logged:** grades given, changed, released and removed; changes to the maximum of an assignment that has grades; changes to grade weights and to the grade category of an assignment or quiz; corrections to a quiz that students have taken, with the number of attempts scored again; enrolling, unenrolling and role changes; giving and removing the administrator role; suspending and reactivating accounts. The first administrator, created on the command line, is not logged.
+44. **What is logged:** grades given, changed, released and removed; changes to the maximum of an assignment that has grades; changes to grade weights and to the grade category of an assignment or quiz; corrections to a quiz that students have taken, with the number of attempts scored again; enrolling, unenrolling and role changes; giving and removing the administrator role; suspending and reactivating accounts; deleting someone else's forum posts (rule 71). The first administrator, created on the command line, is not logged.
 45. **Log entries:** saved together with the change or not at all. Saving without changing anything adds none. The site cannot edit or delete them, and they are kept forever.
 46. **Names in the log:** people, courses and assignments keep the names they had at the time. For feedback, the log says only that it changed. Because users can change their own name, the log also shows each person's present email address, which only admins can change. Teachers see “Administrator” instead for an admin who is not in their course.
 47. **Who sees the log:** admins see everything. Teachers see the log of their own courses, also when archived. Students see none.
@@ -91,3 +92,9 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 64. **Progress:** the number of items done out of all items that students can see, on the course page and the dashboard. Hidden items do not count, but keep their marks for when they are shown again. Progress has no effect on grades.
 65. **Who sees progress:** students see their own. Teachers of the course and admins see a table of all enrolled students, including what students marked themselves, and cannot change it. The course page tells students this.
 66. **Progress after changes:** in an archived course it stays visible but cannot be changed. Unenrolled students are not in the table; their marks are kept and return if they are enrolled again. Marks are not logged. Deleting an item deletes its marks.
+67. **Forum:** each course can have one, off by default. Teachers of the course and admins turn it on and off. While it is off, nobody can open its discussions; they are kept and return when it is turned on.
+68. **Discussions:** everyone who can open the course can start one and reply. Replies are in one list, oldest first. Pinned discussions come first, then those with the latest post. The current teachers and admins are marked as such, because users can change their own name.
+69. **Own posts:** only the author can edit a post, which then shows when it was edited. Authors can delete their replies, and a discussion that they started while it has no replies. A deleted reply loses its text and author's name, but its place shows that there was one.
+70. **Moderation:** teachers of the course and admins can pin and lock discussions and delete any post or discussion, but not edit someone else's words. A locked discussion accepts no replies from anyone; posts in it can still be edited and deleted.
+71. **Deleted by someone else:** logged with who did it, the author and the title of the discussion, never the text. Deleting a discussion adds one entry for each other author, with their number of posts.
+72. **Forums over time:** read-only in archived courses. Posts stay, with the name, when their author leaves the course. Nothing is emailed.

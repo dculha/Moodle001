@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "courses",
     "deadlines",  # before announcements, so that it comes first on the dashboard
     "announcements",
+    "forums",
     "assignments",
     "quizzes",
     "grading",

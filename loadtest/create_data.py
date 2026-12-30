@@ -29,6 +29,7 @@ from completion.models import Tick  # noqa: E402
 from courses import content  # noqa: E402
 from courses.models import Category, Course, CourseItem, Enrolment, ItemType  # noqa: E402
 from courses.rules import STUDENT, TEACHER  # noqa: E402
+from forums.models import Discussion, Forum, Post  # noqa: E402
 from grading.models import CategorisedItem, Grade, GradeCategory  # noqa: E402
 from identity.models import User  # noqa: E402
 from quizzes import services as quiz_services  # noqa: E402
@@ -42,6 +43,7 @@ ASSIGNMENTS = 15
 GRADED, WAITING = 9, 3  # the other assignments are still open for work
 QUIZZES, QUESTIONS = 3, 10  # the last quiz is still open
 ANNOUNCEMENTS = 30
+DISCUSSIONS, REPLIES = 30, 20
 
 
 def main():
@@ -172,6 +174,21 @@ def main():
             )
             for index in range(ANNOUNCEMENTS)
         )
+        Forum.objects.create(course=course)
+        discussions = Discussion.objects.bulk_create(
+            Discussion(course=course, title=f"Discussion {index}") for index in range(DISCUSSIONS)
+        )
+        Post.objects.bulk_create(
+            Post(
+                discussion=discussion,
+                author=members[index % len(members)],
+                text="Some **thoughts** to read.\n\n" * 3,
+                created_at=now - timedelta(hours=REPLIES - index),
+                is_opening=index == 0,
+            )
+            for discussion in discussions
+            for index in range(REPLIES + 1)
+        )
         for index in range(QUIZZES):
             add_quiz(admin, course, sections[index], enrolments, now, is_open=index == QUIZZES - 1)
         weights = {ItemType.ASSIGNMENT: ("Homework", 60), ItemType.QUIZ: ("Quizzes", 40)}
@@ -187,7 +204,8 @@ def main():
         f"{User.objects.count()} users, {Course.objects.count()} courses, "
         f"{Submission.objects.count()} submissions, {Grade.objects.count()} grades, "
         f"{Attempt.objects.count()} quiz attempts, {Entry.objects.count()} log entries, "
-        f"{Tick.objects.count()} items marked as done"
+        f"{Tick.objects.count()} items marked as done, "
+        f"{Post.objects.count()} forum posts"
     )
 
 

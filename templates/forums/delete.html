@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if post %}Delete reply{% else %}Delete {{ discussion.title }}{% endif %} – LMS{% endblock %}
+{% block content %}
+<div class="col-md-8">
+  <h1 class="text-break">{% if post %}Delete this reply?{% else %}Delete {{ discussion.title }}?{% endif %}</h1>
+  {% if course.is_archived %}
+  <p>This course is archived, so it cannot be changed.</p>
+  <a href="{% url 'discussion_detail' course.pk discussion.pk %}">Back to the discussion</a>
+  {% else %}
+  {% if post %}
+  <div class="border rounded p-3 mb-3 text-break"><p class="text-body-secondary">{{ post.author.name }}, {{ post.created_at|date:"j F Y, H:i" }}</p>{{ text }}</div>
+  <p>The discussion will show that a reply was deleted, but not whose. This cannot be undone.</p>
+  {% else %}
+  <p>This also deletes {{ discussion.reply_count }} repl{{ discussion.reply_count|pluralize:"y,ies" }}. This cannot be undone.</p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-danger">Delete</button>
+    <a class="btn btn-link" href="{% url 'discussion_detail' course.pk discussion.pk %}">Cancel</a>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

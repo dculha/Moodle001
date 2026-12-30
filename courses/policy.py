@@ -54,6 +54,14 @@ def require_change(actor, course_id):
     return course, access
 
 
+def require_participant(actor, course_id):
+    """For taking part: anyone who can open the course, unless it is archived. Locks
+    the course as in require_change."""
+    course, access = require_view(actor, course_id, Course.objects.select_for_update())
+    check_not_archived(course.is_archived)
+    return course, access
+
+
 def require_student(actor, course_id, *, lock=False):
     """For handing in work: the actor must be a student of a course they can see
     that is not archived. `lock` works as in require_change."""

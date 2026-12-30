@@ -11,6 +11,8 @@ class Action(models.TextChoices):
     WEIGHTS_CHANGED = "weights-changed", "Grade weights changed"
     CATEGORY_CHANGED = "category-changed", "Grade category changed"
     QUESTION_CORRECTED = "question-corrected", "Quiz question corrected"
+    POST_DELETED = "post-deleted", "Forum reply deleted"
+    DISCUSSION_DELETED = "discussion-deleted", "Forum discussion deleted"
     ENROLLED = "enrolled", "Enrolled"
     ENROLLED_AGAIN = "enrolled-again", "Enrolled again"
     UNENROLLED = "unenrolled", "Unenrolled"

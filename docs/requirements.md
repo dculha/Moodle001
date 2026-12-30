@@ -45,18 +45,13 @@ A user can be a teacher in one course and a student in another.
 | FR-10 | Enrolment | Self-enrolment with a join code |
 | FR-19 | Gradebook | Weighted grade categories |
 | FR-20 | Communication | Course announcements |
+| FR-21 | Communication | One discussion forum per course |
 | FR-23 | Progress | List of deadlines, and activity completion |
 | FR-26 | Administration | Audit log of grade, role and enrolment changes |
 
-### Optional
-
-| ID | Area | Requirement |
-|---|---|---|
-| FR-21 | Communication | Forums |
-
 ### Out of scope
 
-Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private messaging, custom roles, course copy and backup, rubrics, group submission, question bank, quiz time limits, saved quiz drafts, partial credit, essay questions, manual changes to quiz scores, conditional access, certificates, badges and activity reports.
+Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private messaging, nested forum replies, forum attachments, anonymous posts, unread markers, graded posts, custom roles, course copy and backup, rubrics, group submission, question bank, quiz time limits, saved quiz drafts, partial credit, essay questions, manual changes to quiz scores, conditional access, certificates, badges and activity reports.
 
 ## Milestones
 
@@ -77,6 +72,7 @@ Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private me
 | M12 | Deadlines of all courses in one list |
 | M13 | Weighted grade categories |
 | M14 | Activity completion |
+| M15 | Course forums |
 
 
 ## Non-functional requirements

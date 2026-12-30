@@ -102,6 +102,18 @@ class Student(Person):
         self.open(address, "Some <strong>text", name="Text page")
 
     @task(2)
+    def discuss(self):
+        page = self.open(f"{self.course}forum/", "Start a discussion", name="Forum")
+        self.wait()
+        address = random.choice(re.findall(r'href="(/courses/\d+/forum/\d+/)"', page))
+        page = self.open(address, "<strong>thoughts", name="Discussion")
+        if random.random() < 0.5:
+            self.wait()
+            self.send(
+                address, page, {"text": "I agree."}, expected="I agree.", name="Posting a reply"
+            )
+
+    @task(2)
     def mark_as_done(self):
         _, page = self.open_course()
         self.wait()

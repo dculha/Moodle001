@@ -25,6 +25,7 @@ from courses import content
 from courses import services as course_services
 from courses.models import Category, Course, Enrolment
 from courses.rules import STUDENT, TEACHER
+from forums import services as forum_services
 from grading import services as grading_services
 from quizzes import services as quiz_services
 from quizzes.models import Quiz
@@ -149,6 +150,24 @@ def people():
         title="Room-change-with-a-long-title-that-does-not-fit-on-a-narrow-screen",
         text="# Heading\n\nWe meet in **room 6**.\n\n[Map](https://example.com)",
     )
+    forum_services.set_forum(teacher, course.pk, is_on=True)
+    discussion = forum_services.add_discussion(
+        student,
+        course.pk,
+        title="Question-with-a-long-title-that-does-not-fit-on-a-narrow-screen",
+        text="# Heading\n\nWhat is **a loop**?",
+    ).pk
+    replies = [
+        forum_services.add_reply(user, course.pk, discussion, text="[Read this](https://example.com)").pk
+        for user in (teacher, student, late)
+    ]
+    forum_services.delete_reply(late, course.pk, discussion, replies[2])
+    lone_discussion = forum_services.add_discussion(
+        student, course.pk, title="Nobody answered", text="Hello?"
+    ).pk
+    locked = forum_services.add_discussion(teacher, course.pk, title="Rules", text="Be kind.").pk
+    for flag in ("is_pinned", "is_locked"):
+        forum_services.set_flag(teacher, course.pk, locked, flag, True)
     quiz, closed_quiz, unused_quiz = [
         quiz_services.add_quiz(
             teacher,
@@ -205,6 +224,10 @@ def people():
         url("attempt_detail", course.pk, quiz, attempt),
         url("attempt_detail", course.pk, closed_quiz, closed_attempt),
         url("announcement_list", course.pk),
+        url("forum", course.pk),
+        url("discussion_create", course.pk),
+        url("discussion_detail", course.pk, discussion),
+        url("discussion_detail", course.pk, locked),
         url("announcement_detail", course.pk, announcement),
         "/nothing-here/",
     ]
@@ -223,6 +246,9 @@ def people():
             url("submit", course.pk, assignments[3]),
             url("submission_detail", course.pk, graded, work.pk),
             url("quiz_take", course.pk, quiz),
+            url("post_edit", course.pk, discussion, replies[1]),
+            url("reply_delete", course.pk, discussion, replies[1]),
+            url("discussion_delete", course.pk, lone_discussion),
             url("user_list"),  # no access
         ],
         teacher: [
@@ -242,6 +268,8 @@ def people():
             url("grade_remove", course.pk, graded, sam.pk),
             url("grade_weights", course.pk),
             url("course_progress", course.pk),
+            url("reply_delete", course.pk, discussion, replies[1]),
+            url("discussion_delete", course.pk, discussion),
             url("course_log", course.pk),
             url("join_code", course.pk),
             url("announcement_create", course.pk),

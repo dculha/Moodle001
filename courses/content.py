@@ -6,7 +6,7 @@ from django.db.models import Max, Prefetch, ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
-from files.services import delete_file, file_transaction
+from files.services import delete_file, file_transaction, is_same_file
 from identity.editing import check_version
 
 from .models import CourseItem, ItemType
@@ -122,7 +122,10 @@ def update_item(
     with file_transaction() as store:
         course, _ = require_change(actor, course_id)
         item = _find_item(course, item_id)
-        keeps_file = item.type == ItemType.FILE and content is None
+        # The same file again, for example after a double click, is no change.
+        keeps_file = item.type == ItemType.FILE and (
+            content is None or is_same_file(item.file, content)
+        )
         check_version(
             form_version,
             current=get_item_values(item),

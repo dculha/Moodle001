@@ -12,6 +12,7 @@
   </div>
 {% endif %}
 {% if form.form_version is not None %}<input type="hidden" name="form_version" value="{{ form.form_version }}">{% endif %}
+{% if form.lost_upload %}<input type="hidden" name="lost_upload" value="on">{% endif %}
 {% for field in form %}
   {% if field.widget_type == "checkbox" %}
     <div class="mb-3 form-check">

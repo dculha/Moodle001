@@ -3,6 +3,7 @@
 This module knows nothing about courses, so its callers check permissions.
 """
 
+import hashlib
 import logging
 from contextlib import contextmanager
 
@@ -43,6 +44,21 @@ def file_transaction():
         for name in names:
             _delete_contents(storage, name)
         raise
+
+
+def is_same_file(stored_file, upload):
+    """Whether an upload has the name and contents of a stored file."""
+    if (upload.name, upload.size) != (stored_file.original_name, stored_file.size):
+        return False
+    try:
+        with stored_file.file.open("rb") as contents:
+            stored = hashlib.file_digest(contents, "sha256").digest()
+    except FileNotFoundError:
+        return False  # so that uploading it again repairs it
+    uploaded = hashlib.sha256()
+    for chunk in upload.chunks():
+        uploaded.update(chunk)
+    return stored == uploaded.digest()
 
 
 def delete_file(stored_file):

@@ -9,6 +9,7 @@ from decimal import Decimal
 
 import pytest
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -299,6 +300,79 @@ def test_two_teachers_edit_an_item(as_user, teacher, course, section, make, page
     data = {"title": "Mine", "section": section.pk, "is_visible": "on"} | details
     address = url(page, course.pk, item.pk)
     check_conflict(as_user(teacher), address, data, change, get_title)
+
+
+@pytest.fixture
+def notes(teacher, course, section):
+    return content.add_item(
+        teacher, course.pk, section.pk, type="file", title="Notes", is_visible=True,
+        content=SimpleUploadedFile("old.pdf", b"%PDF-1.7 old"),
+    )
+
+
+def new_file(contents=b"%PDF-1.7 new"):
+    return SimpleUploadedFile("new.pdf", contents)
+
+
+@pytest.mark.parametrize("chooses_again", [True, False])
+def test_a_file_chosen_before_a_conflict_is_not_lost_unnoticed(
+    as_user, teacher, course, section, notes, chooses_again
+):
+    client = as_user(teacher)
+    address = url("item_edit", course.pk, notes.pk)
+    seen = client.get(address).context["form"].form_version
+    type(notes).objects.filter(pk=notes.pk).update(title="Changed meanwhile")
+    data = {"title": "Mine", "section": section.pk, "is_visible": "on"}
+
+    def send(response, **extra):
+        """Send what is on the page, as a browser does."""
+        page = response.content.decode()
+        hidden = dict(re.findall(r'type="hidden" name="(form_version|lost_upload)" value="(.*?)"', page))
+        return client.post(address, data | hidden | extra)
+
+    response = client.post(address, data | {"form_version": seen, "content": new_file()})
+    assert "Choose the file again. It was not saved." in response.content.decode()
+
+    if chooses_again:
+        assert send(response, content=new_file()).status_code == 302
+    else:
+        response = send(response)
+        assert "Your new file was not saved." in response.content.decode()
+        notes.refresh_from_db()
+        assert notes.title == "Changed meanwhile"
+        assert send(response).status_code == 302
+    notes.refresh_from_db()
+    assert notes.title == "Mine"
+    assert notes.file.original_name == ("new.pdf" if chooses_again else "old.pdf")
+
+
+def test_a_double_click_with_a_new_file_is_no_conflict(
+    as_user, teacher, course, section, notes
+):
+    client = as_user(teacher)
+    address = url("item_edit", course.pk, notes.pk)
+    seen = client.get(address).context["form"].form_version
+    data = {"title": "Notes", "section": section.pk, "is_visible": "on", "form_version": seen}
+    for _ in range(2):
+        assert client.post(address, data | {"content": new_file()}).status_code == 302
+    # Another file with the same name and size is a conflict.
+    response = client.post(address, data | {"content": new_file(b"%PDF-1.7 abc")})
+    assert CONFLICT in response.content.decode()
+    notes.refresh_from_db()
+    with notes.file.file.open("rb") as contents:
+        assert contents.read() == b"%PDF-1.7 new"
+
+
+def test_uploading_a_file_again_repairs_missing_contents(
+    as_user, teacher, course, section, notes
+):
+    notes.file.file.storage.delete(notes.file.file.name)
+    content.update_item(
+        teacher, course.pk, notes.pk, section_id=section.pk, title="Notes", is_visible=True,
+        content=SimpleUploadedFile("old.pdf", b"%PDF-1.7 old"),
+    )
+    notes.refresh_from_db()
+    assert notes.file.file.storage.exists(notes.file.file.name)
 
 
 def test_two_teachers_give_a_grade(as_user, admin, teacher, student, course, section):

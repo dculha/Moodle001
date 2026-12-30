@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 
 from audit.models import Action
 from files.rules import MAX_SIZE
+from identity.editing import EditConflict
 from identity.forms import BootstrapMixin, EditMixin
 
 from .models import Category, ItemType, Role, Section
@@ -126,6 +127,7 @@ class PageForm(ItemForm):
 
 
 class FileForm(ItemForm):
+    lost_upload = False
     content = forms.FileField(label="File", max_length=255, widget=forms.FileInput)
 
     def __init__(self, *args, sections=None, **kwargs):
@@ -134,6 +136,25 @@ class FileForm(ItemForm):
         if sections is not None:
             self.fields["content"].required = False
             self.fields["content"].help_text += " Leave empty to keep the current file."
+
+    def add_error(self, field, error):
+        """After a conflict the user saves again, but browsers forget chosen files."""
+        super().add_error(field, error)
+        if isinstance(error, EditConflict) and self.files.get("content"):
+            self.lost_upload = True
+            super().add_error("content", "Choose the file again. It was not saved.")
+
+    def clean(self):
+        """Refuse once if the lost file is not chosen again. The next page no longer
+        says that one was lost."""
+        data = super().clean()
+        if "lost_upload" in self.data and not self.files.get("content"):
+            self.add_error(
+                "content",
+                "Your new file was not saved. Choose it again, or save once more to "
+                "keep the current file.",
+            )
+        return data
 
 
 class LinkForm(ItemForm):

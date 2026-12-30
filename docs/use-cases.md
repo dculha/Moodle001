@@ -107,4 +107,4 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 78. **Emails about announcements:** sent once to everyone enrolled in the course, except the author, with the title and a link. The text is left out, because it can still be corrected. Edits are not emailed.
 79. **Who gets no email:** whoever turned that kind off, was suspended or unenrolled, or cannot open the page. This is checked just before sending. Nothing is sent for archived courses, or after the announcement or grade was removed. What is posted or released while hidden from students is never emailed, also not when it becomes visible later.
 80. **Turning emails off:** on the profile page, separately for grades and announcements. Both are on until the user changes them. Password emails cannot be turned off.
-81. **Sending:** by the same command as password resets, which go first. Each recipient is separate, so when one email fails, only that one is tried again, for a day.
+81. **Sending:** by the same command as password resets, which go first. Each recipient is separate, so when one email fails, only that one is tried again, for a day, and after those that were not tried yet.

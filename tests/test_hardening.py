@@ -500,7 +500,7 @@ def test_without_a_queue_a_failure_does_not_show(client, ada, monkeypatch):
 
 def test_emails_are_queued_outside_development():
     for debug, expected in (("0", "True"), ("1", "False")):
-        env = os.environ | {"LMS_DEBUG": debug, "LMS_SECRET_KEY": "x"}
+        env = os.environ | {"LMS_DEBUG": debug, "LMS_SECRET_KEY": "x", "LMS_ALLOWED_HOSTS": "a.example"}
         code = "from config import settings; print(settings.QUEUE_EMAILS)"
         result = subprocess.run(
             [sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True

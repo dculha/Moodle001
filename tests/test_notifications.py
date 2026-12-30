@@ -28,6 +28,7 @@ from notifications.models import Notification, NotificationSettings
 
 @pytest.fixture(autouse=True)
 def queue(settings):
+    settings.SEND_NOTIFICATIONS_AT_ONCE = False
     settings.QUEUE_EMAILS = True
     settings.SITE_URL = "https://lms.example"
 
@@ -236,6 +237,25 @@ def test_only_failed_emails_are_sent_again(
     assert sent(mailoutbox) == ["sam"]
 
 
+def test_retries_do_not_hold_up_those_not_tried_yet(teacher, student, course, monkeypatch):
+    """Also when so many fail slowly that the first are due again before the last."""
+    Enrolment.objects.create(user=make_user("Nora"), course=course, role=STUDENT)
+    post(teacher, course)
+    tried = []
+
+    def time_out(subject, body, sender, to):
+        tried.append(to[0])
+        Notification.objects.filter(enrolment__user__email=to[0]).update(
+            send_after=timezone.now()  # due again already
+        )
+        raise TimeoutError
+
+    monkeypatch.setattr(services, "send_mail", time_out)
+    for _ in range(4):
+        services.handle_next()
+    assert tried == ["sam@example.com", "nora@example.com"] * 2
+
+
 def test_old_notifications_are_given_up(teacher, student, course, mailoutbox):
     post(teacher, course)
     Notification.objects.update(created_at=timezone.now() - timedelta(hours=25))
@@ -270,7 +290,7 @@ def test_password_resets_go_first(teacher, student, course, monkeypatch, mailout
 
 @pytest.mark.django_db(transaction=True)
 def test_without_a_queue_emails_are_sent_at_once(settings, teacher, student, course, mailoutbox):
-    settings.QUEUE_EMAILS = False
+    settings.SEND_NOTIFICATIONS_AT_ONCE = True
     with transaction.atomic():
         post(teacher, course)
         assert mailoutbox == []  # it could still fail
@@ -285,21 +305,48 @@ def test_a_notification_is_about_one_thing(student):
         )
 
 
+def read_setting(name, **variables):
+    """What a new process makes of these environment variables."""
+    env = {key: value for key, value in os.environ.items() if not key.startswith("LMS_")}
+    return subprocess.run(
+        [sys.executable, "-c", f"from config import settings; print(settings.{name})"],
+        env=env | {"LMS_SECRET_KEY": "x"} | variables,
+        capture_output=True,
+        text=True,
+    )
+
+
 @pytest.mark.parametrize(
-    "hosts, site, expected",
+    "debug, hosts, site, expected",
     [
-        ("", "", "http://localhost:8000"),
-        ("lms.example,other.example", "", "https://lms.example"),
-        ("lms.example", "https://learn.example/", "https://learn.example"),
+        ("1", "", "", "http://localhost:8000"),
+        ("0", "lms.example,other.example", "", "https://lms.example"),
+        ("0", ".lms.example", "", "https://lms.example"),
+        ("0", "*", "https://learn.example/", "https://learn.example"),
     ],
 )
-def test_site_address(hosts, site, expected):
-    env = os.environ | {"LMS_ALLOWED_HOSTS": hosts}
-    env.pop("LMS_SITE_URL", None)
-    if site:
-        env["LMS_SITE_URL"] = site
-    code = "from config import settings; print(settings.SITE_URL)"
-    result = subprocess.run(
-        [sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True
+def test_site_address(debug, hosts, site, expected):
+    result = read_setting(
+        "SITE_URL", LMS_DEBUG=debug, LMS_ALLOWED_HOSTS=hosts, LMS_SITE_URL=site
+    )
+    assert result.stdout.strip() == expected
+
+
+@pytest.mark.parametrize(
+    "hosts, site",
+    [("*", ""), ("localhost,lms.example", ""), ("127.0.0.1", ""), ("", ""), ("a.example", "a.example")],
+)
+def test_the_site_does_not_start_without_a_usable_address(hosts, site):
+    result = read_setting("SITE_URL", LMS_DEBUG="0", LMS_ALLOWED_HOSTS=hosts, LMS_SITE_URL=site)
+    assert result.returncode != 0 and "LMS_SITE_URL" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "debug, queue, expected", [("1", "0", "True"), ("1", "1", "False"), ("0", "0", "False")]
+)
+def test_pages_only_send_notifications_in_development(debug, queue, expected):
+    result = read_setting(
+        "SEND_NOTIFICATIONS_AT_ONCE",
+        LMS_DEBUG=debug, LMS_QUEUE_EMAILS=queue, LMS_ALLOWED_HOSTS="a.example",
     )
     assert result.stdout.strip() == expected

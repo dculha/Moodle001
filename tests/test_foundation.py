@@ -20,6 +20,7 @@ def test_home_page_loads(client):
 def test_cookies_require_https_outside_development(monkeypatch, debug, secure):
     monkeypatch.setenv("LMS_DEBUG", debug)
     monkeypatch.setenv("LMS_SECRET_KEY", "test")
+    monkeypatch.setenv("LMS_ALLOWED_HOSTS", "lms.example")
     loaded = runpy.run_path(str(settings.BASE_DIR / "config" / "settings.py"))
     assert loaded["SESSION_COOKIE_SECURE"] is loaded["CSRF_COOKIE_SECURE"] is secure
 
@@ -28,6 +29,7 @@ def test_cookies_require_https_outside_development(monkeypatch, debug, secure):
 def test_static_files_are_served_outside_development(monkeypatch, debug, served):
     monkeypatch.setenv("LMS_DEBUG", debug)
     monkeypatch.setenv("LMS_SECRET_KEY", "test")
+    monkeypatch.setenv("LMS_ALLOWED_HOSTS", "lms.example")
     loaded = runpy.run_path(str(settings.BASE_DIR / "config" / "settings.py"))
     assert ("whitenoise.middleware.WhiteNoiseMiddleware" in loaded["MIDDLEWARE"]) is served
 

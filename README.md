@@ -73,7 +73,7 @@ Password resets and notifications are emailed by a second command. Keep it runni
 .venv/bin/python manage.py send_emails
 ```
 
-The mail server is set with `LMS_EMAIL_HOST`, `LMS_EMAIL_PORT`, `LMS_EMAIL_USER`, `LMS_EMAIL_PASSWORD`, `LMS_EMAIL_TLS` and `LMS_EMAIL_FROM`. Links in notifications start with `LMS_SITE_URL`, by default `https://` and the first of `LMS_ALLOWED_HOSTS`.
+The mail server is set with `LMS_EMAIL_HOST`, `LMS_EMAIL_PORT`, `LMS_EMAIL_USER`, `LMS_EMAIL_PASSWORD`, `LMS_EMAIL_TLS` and `LMS_EMAIL_FROM`. Links in notifications start with `LMS_SITE_URL`, by default `https://` and the first of `LMS_ALLOWED_HOSTS`. The site does not start if that is `*` or this computer and `LMS_SITE_URL` is not set.
 
 People can then sign in only over HTTPS, which a web server in front of Gunicorn must provide. Setting that up is outside this project so far. When you do, make it add the visitor's address to the `X-Forwarded-For` header and set `LMS_PROXY_COUNT=1`. Otherwise sign-in attempts are limited only per email address, or everyone together counts as one visitor.
 

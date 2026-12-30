@@ -59,7 +59,7 @@ def _queue(rows):
     queued = Notification.objects.bulk_create(
         Notification(**row, created_at=now, send_after=now) for row in rows
     )
-    if queued and not settings.QUEUE_EMAILS:
+    if queued and settings.SEND_NOTIFICATIONS_AT_ONCE:
         transaction.on_commit(send_queued)
 
 
@@ -102,7 +102,8 @@ def _claim_next():
             "grade__assignment__item__section__course",
         )
         .filter(send_after__lte=now)
-        .order_by("pk")
+        # A failed one is due later, so those not tried yet go first.
+        .order_by("send_after", "pk")
         .first()
     )
     if notification:

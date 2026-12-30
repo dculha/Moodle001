@@ -62,6 +62,7 @@ def main():
             "LMS_DEBUG": "0",
             "LMS_SECRET_KEY": "load-test-only",
             "LMS_ALLOWED_HOSTS": "127.0.0.1",
+            "LMS_SITE_URL": f"http://{ADDRESS}",
             "LMS_BIND": ADDRESS,
         }
 

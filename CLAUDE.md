@@ -19,7 +19,7 @@ python3.13 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # se
 .venv/bin/python loadtest/run.py                                            # load test, run by hand
 ```
 
-PostgreSQL 17 must be running locally with a role `lms` (password `lms`, `CREATEDB` so tests can create their database) that owns a database `lms`. Settings are overridden with `LMS_*` environment variables; see `config/settings.py`. `LMS_SECRET_KEY` is mandatory when `LMS_DEBUG=0`.
+PostgreSQL 17 must be running locally with a role `lms` (password `lms`, `CREATEDB` so tests can create their database) that owns a database `lms`. Settings are overridden with `LMS_*` environment variables; see `config/settings.py`. When `LMS_DEBUG=0`, `LMS_SECRET_KEY` is mandatory, and so is `LMS_SITE_URL` unless the first of `LMS_ALLOWED_HOSTS` is the public address.
 
 ## Architecture
 

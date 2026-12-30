@@ -12,7 +12,7 @@ from files.services import download
 
 from . import content
 from .forms import ITEM_FORMS, SectionForm
-from .hooks import external_item_pages
+from .hooks import external_item_pages, get_panels, item_panels
 from .models import ItemType
 from .policy import require_manage, require_view
 from .rendering import render_markdown
@@ -110,7 +110,12 @@ def item_detail(request, course_id, item_id):
     if item.type in external_item_pages:
         return redirect(external_item_pages[item.type].detail, course_id, item_id)
     course, access = require_view(request.user, course_id)
-    context = {"course": course, "access": access, "item": item}
+    context = {
+        "course": course,
+        "access": access,
+        "item": item,
+        "item_panels": get_panels(item_panels, request.user, course_id),
+    }
     if item.type == ItemType.PAGE:
         context["page_html"] = render_markdown(item.text)
     elif item.type == ItemType.VIDEO:

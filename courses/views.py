@@ -16,7 +16,14 @@ from .forms import (
     NewCourseForm,
     TeacherCourseForm,
 )
-from .hooks import course_links, course_panels, dashboard_panels
+from .hooks import (
+    course_links,
+    course_panels,
+    dashboard_notes,
+    dashboard_panels,
+    get_panels,
+    item_panels,
+)
 from .models import Category, ItemType, Role
 from .policy import require_manage, require_view
 from .rules import format_join_code
@@ -27,12 +34,13 @@ MAX_SEARCH_RESULTS = 20
 
 @require_GET
 def dashboard(request):
-    enrolments = services.list_own_enrolments(request.user)
-    panels = [
-        {"template": panel.template, "entries": panel.get_entries(request.user)}
-        for panel in dashboard_panels
-    ]
-    return render(request, "dashboard.html", {"enrolments": enrolments, "panels": panels})
+    enrolments = list(services.list_own_enrolments(request.user))
+    notes = [get_notes(request.user) for get_notes in dashboard_notes]
+    for enrolment in enrolments:
+        pk = enrolment.course_id
+        enrolment.notes = [by_course[pk] for by_course in notes if pk in by_course]
+    context = {"enrolments": enrolments, "panels": get_panels(dashboard_panels, request.user)}
+    return render(request, "dashboard.html", context)
 
 
 # Joining with a code
@@ -157,13 +165,8 @@ def course_detail(request, course_id):
         "sections": content.list_sections(request.user, course_id),
         "item_types": ItemType.choices,
         "course_links": course_links,
-        "panels": [
-            {
-                "template": panel.template,
-                "entries": panel.get_entries(request.user, course_id),
-            }
-            for panel in course_panels
-        ],
+        "panels": get_panels(course_panels, request.user, course_id),
+        "item_panels": get_panels(item_panels, request.user, course_id),
     }
     if access.can_manage:
         context["participants"] = [

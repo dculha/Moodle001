@@ -37,11 +37,26 @@ class Panel:
     get_entries: Callable
 
 
+def get_panels(panels, *args):
+    """What the templates need to show the panels."""
+    return [
+        {"template": panel.template, "entries": panel.get_entries(*args)} for panel in panels
+    ]
+
+
 # On the course page, above the content. `get_entries` takes the actor and the
 # ID of a course that they can open.
 course_panels = []
 # On the dashboard. `get_entries` takes the actor.
 dashboard_panels = []
+# Next to each item on the course page, and on the item's own page if it has one in
+# this app. `get_entries` takes the same as for course_panels and is called once per
+# page. The template also gets `item`, and on the item's own page `on_item_page`.
+item_panels = []
+
+# Short texts below the courses on the dashboard. Each takes the actor and returns
+# the texts by course ID.
+dashboard_notes = []
 
 
 @dataclass(frozen=True)

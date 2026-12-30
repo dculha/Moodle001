@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "assignments",
     "quizzes",
     "grading",
+    "completion",  # last, so that progress comes right above the content
 ]
 
 MIDDLEWARE = [

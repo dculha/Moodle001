@@ -19,6 +19,7 @@
 | UC-15 | Join a course | Any user, teacher | Teachers and admins turn a code on, replace it and turn it off; whoever enters it becomes a student at once; codes that do not work reveal nothing |
 | UC-16 | See deadlines | Student, teacher | Due dates of all the user's courses in one list, soonest first; students see what still needs work, and nothing that they cannot open |
 | UC-17 | Weigh grades | Teacher, student | Teachers and admins divide assignments and quizzes into weighted categories; teachers and students see the same weighted total; students can check it but change nothing |
+| UC-18 | Track progress | Student, teacher | Students mark content as done and undo it; assignments and quizzes follow the student's work; students see only their own progress, teachers everyone's in their course, without changing it |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -86,3 +87,7 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 60. **Without a grade category:** in a course with weights, such an assignment or quiz does not count. The gradebook warns the teacher, and students see it too.
 61. **Changing weights:** teachers of the course and admins can at any time, except in an archived course. It applies at once, also to released grades, and is logged. Removing a category leaves its items without one.
 62. **Two teachers at once:** if someone else changed the weights or categories after the page was opened, nothing is saved and the page shows the present ones.
+63. **Marking as done:** students mark pages, files, links and videos themselves, and can undo it. An assignment is done once the student has submitted work, and a quiz after the first attempt; nobody can mark these by hand. A grade without a submission does not make an assignment done, because teachers enter 0 for missing work.
+64. **Progress:** the number of items done out of all items that students can see, on the course page and the dashboard. Hidden items do not count, but keep their marks for when they are shown again. Progress has no effect on grades.
+65. **Who sees progress:** students see their own. Teachers of the course and admins see a table of all enrolled students, including what students marked themselves, and cannot change it. The course page tells students this.
+66. **Progress after changes:** in an archived course it stays visible but cannot be changed. Unenrolled students are not in the table; their marks are kept and return if they are enrolled again. Marks are not logged. Deleting an item deletes its marks.

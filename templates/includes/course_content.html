@@ -25,6 +25,7 @@
         <span class="text-body-secondary">{{ item.get_type_display }}{% if item.file %}, {{ item.file.original_name }}, {{ item.file.size|filesizeformat }}{% endif %}</span>
         {% if not item.is_visible %}<span class="badge text-bg-warning">Hidden from students</span>{% endif %}
       </div>
+      {% for panel in item_panels %}{% include panel.template with entries=panel.entries %}{% endfor %}
       {% if access.can_change %}
       <div class="d-flex flex-wrap gap-1">
         <a class="btn btn-sm btn-outline-primary" href="{% url 'item_edit' course.pk item.pk %}">Edit<span class="visually-hidden"> {{ item.title }}</span></a>

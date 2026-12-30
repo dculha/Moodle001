@@ -20,6 +20,7 @@ from playwright.sync_api import sync_playwright
 
 from announcements import services as announcement_services
 from assignments import services as assignment_services
+from completion import services as completion_services
 from courses import content
 from courses import services as course_services
 from courses.models import Category, Course, Enrolment
@@ -171,6 +172,7 @@ def people():
     Quiz.objects.filter(item=closed_quiz).update(due_at=timezone.now() - timedelta(days=1))
 
     course_services.turn_on_join_code(teacher, course.pk)
+    completion_services.set_done(student, course.pk, items["page"], is_done=True)
 
     def get_version():
         return grading_services.get_weighting(teacher, course.pk).version
@@ -239,6 +241,7 @@ def people():
             url("grade", course.pk, late_work, sam.pk),
             url("grade_remove", course.pk, graded, sam.pk),
             url("grade_weights", course.pk),
+            url("course_progress", course.pk),
             url("course_log", course.pk),
             url("join_code", course.pk),
             url("announcement_create", course.pk),

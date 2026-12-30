@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Student progress – {{ course.title }} – LMS{% endblock %}
+{% block content %}
+<p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>
+<h1>Student progress</h1>
+{% if rows and items %}
+<p>Assignments and quizzes are done once the student hands them in. Students mark everything else themselves. What is hidden from students is left out.</p>
+<div class="table-responsive position-relative" tabindex="0" role="region" aria-label="Progress of all students">
+  <table class="table table-bordered align-middle">
+    <thead>
+      <tr>
+        <th scope="col">Student</th>
+        <th scope="col">Progress</th>
+        {% for item in items %}<th scope="col">{{ item.title }}<div class="fw-normal text-body-secondary">{{ item.get_type_display }}</div></th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <th scope="row">{{ row.enrolment.user.name }}</th>
+        <td>{{ row.progress }}</td>
+        {% for is_done in row.cells %}<td>{% if is_done %}Done{% else %}<span aria-hidden="true">–</span><span class="visually-hidden">Not done</span>{% endif %}</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Progress appears here once the course has students, and content that they can see.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% if entries.total %}
+<section class="mb-4" aria-labelledby="progress-title">
+  <h2 id="progress-title">Your progress</h2>
+  <p class="mb-0"><strong>{{ entries }}.</strong> Assignments and quizzes are done once you hand them in. Mark everything else yourself. Your teachers can see what is done, including what you mark.</p>
+</section>
+{% endif %}
+{% if access.can_manage %}<p class="mb-4"><a class="btn btn-outline-primary" href="{% url 'course_progress' course.pk %}">Student progress</a></p>{% endif %}

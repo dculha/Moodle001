@@ -17,6 +17,7 @@
 {% elif item.type == "file" %}
 <p><a class="btn btn-primary" href="{% url 'item_download' course.pk item.pk %}">Download {{ item.file.original_name }}</a> {{ item.file.size|filesizeformat }}</p>
 {% endif %}
+{% for panel in item_panels %}<div class="mt-4">{% include panel.template with entries=panel.entries on_item_page=True %}</div>{% endfor %}
 {% if access.can_change %}
 <p class="mt-4"><a class="btn btn-outline-primary" href="{% url 'item_edit' course.pk item.pk %}">Edit</a></p>
 {% endif %}

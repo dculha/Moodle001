@@ -101,6 +101,13 @@ class Student(Person):
         address = random.choice(re.findall(r'href="(/courses/\d+/items/\d+/)">Reading<', page))
         self.open(address, "Some <strong>text", name="Text page")
 
+    @task(2)
+    def mark_as_done(self):
+        _, page = self.open_course()
+        self.wait()
+        address = random.choice(re.findall(r'action="(/courses/\d+/items/\d+/(?:not-)?done/)"', page))
+        self.send(address, page, {}, expected=" done", name="Marking as done")
+
     @task(1)
     def download_slides(self):
         _, page = self.open_course()
@@ -161,6 +168,10 @@ class Teacher(Person):
     @task(2)
     def view_gradebook(self):
         self.open(f"{self.course}grades/", "Weights: ", name="Gradebook, 100 students")
+
+    @task(1)
+    def view_progress(self):
+        self.open(f"{self.course}progress/", "Student 99", name="Progress, 100 students")
 
     @task(1)
     def view_quiz_results(self):

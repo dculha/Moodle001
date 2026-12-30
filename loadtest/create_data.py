@@ -25,6 +25,7 @@ from announcements.models import Announcement  # noqa: E402
 from assignments.models import Assignment, Submission  # noqa: E402
 from audit import services as audit  # noqa: E402
 from audit.models import Action, Entry  # noqa: E402
+from completion.models import Tick  # noqa: E402
 from courses import content  # noqa: E402
 from courses.models import Category, Course, CourseItem, Enrolment, ItemType  # noqa: E402
 from courses.rules import STUDENT, TEACHER  # noqa: E402
@@ -101,6 +102,15 @@ def main():
                 is_visible=True,
                 content=SimpleUploadedFile("slides.pdf", b"%PDF-1.7 " + os.urandom(1_000_000)),
             )
+        readings = CourseItem.objects.filter(
+            section__course=course, type__in=[ItemType.PAGE, ItemType.FILE]
+        )
+        Tick.objects.bulk_create(
+            Tick(enrolment=enrolment, item=item)
+            for item in readings
+            for enrolment in enrolments
+            if random.random() < 0.5
+        )
         for index in range(ASSIGNMENTS):
             is_open = index >= GRADED + WAITING
             item = CourseItem.objects.create(
@@ -176,7 +186,8 @@ def main():
     print(
         f"{User.objects.count()} users, {Course.objects.count()} courses, "
         f"{Submission.objects.count()} submissions, {Grade.objects.count()} grades, "
-        f"{Attempt.objects.count()} quiz attempts, {Entry.objects.count()} log entries"
+        f"{Attempt.objects.count()} quiz attempts, {Entry.objects.count()} log entries, "
+        f"{Tick.objects.count()} items marked as done"
     )
 
 

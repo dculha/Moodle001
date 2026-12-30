@@ -21,6 +21,7 @@
 | **Answer** | chosen option or text | At most one per question per attempt; unanswered questions have none |
 | **Announcement** | title, text, author, posted time, edited time | Belongs to one course |
 | **Log entry** | time, action, who did it, whom it concerns, course, assignment or quiz, before, after, details | Never changed or deleted; names are copied as they were |
+| **Tick** | None besides its relationships | A page, file, link or video that a student marked as done; at most one per enrolment per item |
 | **StoredFile** | original name, size, type, storage location | Used by file items and submissions |
 
 ## Relationships
@@ -33,6 +34,7 @@
 - User 1 to many Enrolment, Course 1 to many Enrolment
 - Course 1 to many Announcement
 - Course 1 to many Grade category, Grade category 1 to many CourseItem (assignments and quizzes; optional)
+- Enrolment 1 to many Tick, CourseItem 1 to many Tick
 - Enrolment 1 to many Submission, Assignment 1 to many Submission
 - Enrolment 1 to many Grade, Assignment 1 to many Grade
 
@@ -51,6 +53,7 @@
 11. Once a quiz has attempts, its questions, their points and the number of choices are fixed.
 12. The weights of a course's grade categories add up to 100, and their names are unique, ignoring case.
 13. An item's grade category belongs to the course of the item.
+14. Only students of the item's course can tick an item, and never an assignment or quiz.
 
 ## Decisions
 
@@ -61,4 +64,5 @@
 | Grade belongs to Enrolment and Assignment, not to Submission | Teachers can give a zero for missing work or grade offline work | Grade and submission must be matched when displayed |
 | Accepted short answers are stored as options | One table and one way to edit all question types | The name fits short answers less well |
 | Quiz scores are not stored as grades | They need no grader, feedback or release | The gradebook combines two kinds of results |
+| Only ticks are stored; whether an assignment or quiz is done is worked out from the work | The two can never disagree | Progress is counted again for each page |
 | The points of an attempt are stored | The gradebook stays fast | They must be worked out again when a question is corrected |

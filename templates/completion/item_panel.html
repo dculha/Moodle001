@@ -1,0 +1,11 @@
+{% if item.pk in entries.shown %}
+<div class="d-flex flex-wrap align-items-center gap-2">
+  {% if item.pk in entries.done %}<span class="badge text-bg-success">Done</span>{% else %}<span class="text-body-secondary">Not done</span>{% endif %}
+  {% if not course.is_archived and item.type != "assignment" and item.type != "quiz" %}
+  <form method="post" action="{% if item.pk in entries.done %}{% url 'item_not_done' course.pk item.pk %}{% else %}{% url 'item_done' course.pk item.pk %}{% endif %}">
+    {% csrf_token %}{% if on_item_page %}<input type="hidden" name="on_item_page" value="1">{% endif %}
+    <button class="btn btn-sm btn-outline-secondary">{% if item.pk in entries.done %}Mark as not done{% else %}Mark as done{% endif %}<span class="visually-hidden">: {{ item.title }}</span></button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}

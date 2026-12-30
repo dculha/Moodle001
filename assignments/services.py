@@ -10,6 +10,7 @@ from django.utils import timezone
 from audit import services as audit
 from audit.models import Action
 from courses import content
+from courses.copying import duplicate
 from courses.models import CourseItem, ItemType
 from courses.policy import require_change, require_manage, require_student, require_view
 from courses.rules import STUDENT
@@ -103,6 +104,18 @@ def update_assignment(
             details=f"{count} grade{'' if count == 1 else 's'} affected",
         )
     return assignment
+
+
+def copy_assignments(copy):
+    """Part of copying a course, which has checked permissions."""
+    Assignment.objects.bulk_create(
+        duplicate(
+            assignment,
+            item_id=copy.items[assignment.item_id].pk,
+            due_at=copy.move_date(assignment.due_at),
+        )
+        for assignment in Assignment.objects.filter(item__in=copy.items)
+    )
 
 
 # Handing in work

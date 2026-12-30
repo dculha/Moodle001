@@ -15,6 +15,7 @@ urlpatterns = [
     path("courses/new/", views.course_create, name="course_create"),
     path("courses/<int:course_id>/", views.course_detail, name="course_detail"),
     path("courses/<int:course_id>/edit/", views.course_edit, name="course_edit"),
+    path("courses/<int:course_id>/copy/", views.course_copy, name="course_copy"),
     path(
         "courses/<int:course_id>/archive/",
         views.course_set_archived,

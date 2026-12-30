@@ -98,5 +98,6 @@ About 25 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Comm
 12. **Read a discussion** in the forum and reply. Is it clear who wrote each post, and which post each button belongs to?
 13. **Edit a section** in two tabs and save both. Are the message and the present values read out in the second?
 14. **Turn off an email** on your profile. Are the two checkboxes read with their labels, and is it clear that it was saved?
+15. **Copy a course** as an admin and leave the days empty. Is the error read together with its field, and the help text too?
 
 Note the date and any problems here.

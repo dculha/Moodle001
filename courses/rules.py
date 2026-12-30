@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
 from django.core.exceptions import ValidationError
@@ -87,6 +88,23 @@ def get_video_embed_url(url):
     raise ValidationError(
         "Enter the address of a YouTube or Vimeo video. Add videos from other sites as a link."
     )
+
+
+def is_due_year(year):
+    """Rules out mistyped years. The very first and last dates that Python knows
+    cannot be converted between time zones, which would break every page."""
+    return 2000 <= year < 2100
+
+
+def move_due_date(due_at, days):
+    """Keeps the time of day in the zone of `due_at`, also when the clocks change."""
+    try:
+        moved = due_at + timedelta(days=days)
+    except OverflowError:
+        moved = None
+    if moved is None or not is_due_year(moved.year):
+        raise ValidationError({"days": "This moves a due date outside the years 2000 to 2099."})
+    return moved
 
 
 # Without O, 0, I, 1 and L, which look alike.

@@ -29,6 +29,7 @@ Dependencies go one way only. Where a module needs an answer from one built on t
 - Courses shows links on the course page for modules above it. Grading adds "Grades", and Forums "Forum" while it is on.
 - Courses leaves room for panels on the course page and the dashboard. Announcements fills both, Deadlines the dashboard, and Completion the course page.
 - Courses leaves room next to each item, and for a note below each course on the dashboard. Completion fills both.
+- Courses tells when a course is copied, in the same transaction. Assignments, Quizzes and Grading then copy their own part.
 - Announcements and Grading tell when an announcement is posted and grades are released, in the same transaction. Notifications listens.
 - Identity leaves room on the profile page, and its email command also empties the queues of other modules. Notifications uses both.
 - Assignments asks "is this graded?" before accepting work, whether a new maximum grade is allowed, and for the grades to show on its pages. Grading answers.
@@ -49,6 +50,7 @@ Django models mix data and database code, so rules are kept in separate plain fu
 | Every page requires sign-in unless its view is marked public | A forgotten check fails closed |
 | File contents are stored outside the database and the public web folder; every download passes a permission check | Submissions and hidden items must not be reachable by direct link |
 | Files keep a random name on disk, and their type is decided from the extension and contents | Uploaded names and the browser's claims cannot be trusted |
+| Copying a course duplicates its files | Replacing a file deletes the old one, which would break the other course |
 | Server-rendered pages, no separate frontend or API | Avoids building and testing two applications |
 | The use cases write the log themselves, in the same transaction | A database trigger would not know who made the change; the log pages are in Courses, because Audit knows no courses |
 | Wrong passwords are counted in the database | The site runs as several processes, and no other shared storage is needed |
@@ -65,6 +67,7 @@ Accepted for now:
 - **Upload size:** the 20 MB limit is checked after the whole file has arrived. When deploying, also set a request size limit in the web server.
 - **Audit log:** someone with direct access to the database can change it, and it has no retention period, which a real institution would need for personal data.
 - **Join codes:** repeated guesses are not limited. With about 10¹⁵ possible codes, guessing one is not realistic.
+- **Links in copied courses:** links in texts that point to a page of the original course are not changed.
 - **Virus scanning:** uploads are not scanned.
 
 ## Technology

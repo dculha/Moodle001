@@ -22,6 +22,7 @@
 | UC-18 | Track progress | Student, teacher | Students mark content as done and undo it; assignments and quizzes follow the student's work; students see only their own progress, teachers everyone's in their course, without changing it |
 | UC-19 | Discuss | Student, teacher | Everyone who can open the course starts discussions and replies while its forum is on; authors edit and delete their own posts; teachers and admins pin, lock and delete; nobody else learns of them |
 | UC-20 | Get emails about news | Student, teacher | Released grades and new announcements are emailed, without points, feedback or text, to those who can open them at that moment; everyone can turn each kind off |
+| UC-21 | Copy a course | Admin | The copy has the same content, quizzes and weights, with moved due dates; it starts hidden and holds nothing about people; changing one course never changes the other; if anything fails, nothing is copied |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -108,3 +109,8 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 79. **Who gets no email:** whoever turned that kind off, was suspended or unenrolled, or cannot open the page. This is checked just before sending. Nothing is sent for archived courses, or after the announcement or grade was removed. What is posted or released while hidden from students is never emailed, also not when it becomes visible later.
 80. **Turning emails off:** on the profile page, separately for grades and announcements. Both are on until the user changes them. Password emails cannot be turned off.
 81. **Sending:** by the same command as password resets, which go first. Each recipient is separate, so when one email fails, only that one is tried again, for a day, and after those that were not tried yet.
+82. **Copying a course:** only admins, also from an archived course. The copy needs its own code, starts hidden and is not archived.
+83. **What is copied:** sections, items, files, assignments, quizzes with their questions, and grade categories with their weights. Order and visibility stay the same.
+84. **What is not copied:** enrolments, submissions, grades, attempts, progress, announcements, the forum and the join code. The forum starts off.
+85. **Due dates in a copy:** all move by the same number of days, forward or back, and keep their time of day. If one would fall outside 2000 to 2099, nothing is copied.
+86. **Failed copies:** if a file is missing on disk, nothing is copied and the admin is told which item it belongs to.

@@ -287,6 +287,7 @@ def people():
         admin: [
             url("course_list"),
             url("course_create"),
+            url("course_copy", course.pk),
             url("course_edit", course.pk),
             url("category_list"),
             url("category_edit", category.pk),

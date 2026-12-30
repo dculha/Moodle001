@@ -8,6 +8,7 @@ from identity.editing import EditConflict
 from identity.forms import BootstrapMixin, EditMixin
 
 from .models import Category, ItemType, Role, Section
+from .rules import is_due_year
 
 MARKDOWN_HELP = (
     "Markdown: # Heading, **bold**, - list item, [link text](https://example.com)"
@@ -33,10 +34,8 @@ class DueDateField(forms.DateTimeField):
         )
 
     def validate(self, value):
-        """Catch mistyped years. The very first and last dates that Python knows
-        cannot be converted between time zones, which would break every page."""
         super().validate(value)
-        if value and not 2000 <= value.year < 2100:
+        if value and not is_due_year(value.year):
             raise ValidationError("Enter a year from 2000 to 2099.")
 
 
@@ -49,6 +48,16 @@ class NewCourseForm(EditMixin, BootstrapMixin, forms.Form):
     code = forms.CharField(max_length=30, help_text="Unique, for example CS101.")
     title = forms.CharField(max_length=200)
     description = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 5}))
+
+
+class CopyCourseForm(NewCourseForm):
+    days = forms.IntegerField(
+        label="Days to move all due dates",
+        min_value=-3650,
+        max_value=3650,
+        help_text="364 days keeps the same weekdays a year later. Enter 0 to keep the dates, "
+        "or a negative number to move them back.",
+    )
 
 
 class TeacherCourseForm(EditMixin, BootstrapMixin, forms.Form):

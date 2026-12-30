@@ -68,6 +68,10 @@ item_panels = []
 # the texts by course ID.
 dashboard_notes = []
 
+# Each is called with a `copying.CourseCopy`, in the transaction that copies a course,
+# to copy what the module keeps about the course's items.
+course_copied = []
+
 
 @dataclass(frozen=True)
 class ItemPages:

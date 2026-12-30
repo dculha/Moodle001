@@ -48,11 +48,12 @@ A user can be a teacher in one course and a student in another.
 | FR-21 | Communication | One discussion forum per course |
 | FR-27 | Communication | Emails about released grades and announcements, which users can turn off |
 | FR-23 | Progress | List of deadlines, and activity completion |
+| FR-28 | Courses | Copy a course without its people and their work |
 | FR-26 | Administration | Audit log of grade, role and enrolment changes |
 
 ### Out of scope
 
-Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private messaging, nested forum replies, forum attachments, anonymous posts, unread markers, graded posts, custom roles, course copy and backup, rubrics, group submission, question bank, quiz time limits, saved quiz drafts, partial credit, essay questions, manual changes to quiz scores, conditional access, certificates, badges and activity reports.
+Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private messaging, nested forum replies, forum attachments, anonymous posts, unread markers, graded posts, custom roles, copying single sections or items, exporting a course, rubrics, group submission, question bank, quiz time limits, saved quiz drafts, partial credit, essay questions, manual changes to quiz scores, conditional access, certificates, badges and activity reports.
 
 ## Milestones
 
@@ -76,6 +77,7 @@ Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private me
 | M15 | Course forums |
 | M16 | Hardening: limited sign-in attempts, no overwritten edits, queued password reset emails |
 | M17 | Email notifications for released grades and announcements |
+| M18 | Copying a course |
 
 
 ## Non-functional requirements

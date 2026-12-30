@@ -18,23 +18,35 @@ logger = logging.getLogger(__name__)
 
 @contextmanager
 def file_transaction():
-    """A transaction that yields a function for storing uploads, and removes
-    them from disk again if the transaction fails."""
+    """A transaction that yields a function for storing uploads and duplicating stored
+    files, and removes them from disk again if the transaction fails."""
     storage = StoredFile._meta.get_field("file").storage
     names = []
 
     def store(upload):
+        if isinstance(upload, StoredFile):
+            return duplicate(upload)
         upload.seek(0)
         head = upload.read(HEAD_SIZE)
         upload.seek(0)
         content_type = check_upload(upload.name, upload.size, head)
-        name = random_path(None, upload.name)
+        return save(upload, upload.name, content_type, upload.size)
+
+    def duplicate(stored_file):
+        """Not checked again: it was accepted when it was uploaded."""
+        with stored_file.file.open("rb") as contents:
+            return save(
+                contents, stored_file.original_name, stored_file.content_type, stored_file.size
+            )
+
+    def save(contents, original_name, content_type, size):
+        name = random_path(None, original_name)
         names.append(name)  # before writing, so that a partial file is removed too
         return StoredFile.objects.create(
-            file=storage.save(name, upload),
-            original_name=upload.name,
+            file=storage.save(name, contents),
+            original_name=original_name,
             content_type=content_type,
-            size=upload.size,
+            size=size,
         )
 
     try:

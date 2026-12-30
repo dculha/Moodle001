@@ -30,6 +30,7 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - `LoginRequiredMiddleware` protects every page; mark public views with `login_not_required`. Role checks go through `identity/policy.py`, called from each app's `services.py`; domain rules go in `rules.py`.
 - Anything inside a course goes through `courses/policy.py`: `require_view`, `require_manage` or, for writes, `require_change` inside a transaction (it locks the course and refuses archived ones). Users who may not see a course get 404, not 403.
 - In `courses`, sections and items live in `content.py` and `content_views.py`; courses and enrolment in `services.py` and `views.py`.
+- Copying a course is in `courses/copying.py`. A module that adds data to a course's content must copy it through `courses.hooks.course_copied`; never copy anything about people.
 - Lower modules never import higher ones. They expose hooks (`courses/hooks.py`, `assignments/hooks.py`) that higher modules register with in `AppConfig.ready()`.
 - An assignment is a `CourseItem` plus an `Assignment` row, and its URLs use the item's ID. Student actions start with `courses.policy.require_student`.
 - A quiz is a `CourseItem` plus a `Quiz` row, like an assignment. Only `quizzes.services.list_questions` and `get_question` return correct answers, and both require `require_manage`. Never send students `Option.is_correct` or accepted short answers: their pages use `StudentQuestion`, and `get_attempt` adds correct answers only after the due date.

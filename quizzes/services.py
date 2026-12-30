@@ -18,6 +18,7 @@ from django.utils import timezone
 from audit import services as audit
 from audit.models import Action
 from courses import content
+from courses.copying import duplicate
 from courses.models import CourseItem, ItemType
 from courses.policy import require_change, require_manage, require_student, require_view
 from courses.rules import STUDENT
@@ -128,6 +129,26 @@ def update_quiz(
     quiz.max_attempts = max_attempts
     quiz.save()
     return quiz
+
+
+def copy_quizzes(copy):
+    """Part of copying a course, which has checked permissions."""
+    quizzes = {
+        quiz.pk: duplicate(
+            quiz, item_id=copy.items[quiz.item_id].pk, due_at=copy.move_date(quiz.due_at)
+        )
+        for quiz in Quiz.objects.filter(item__in=copy.items)
+    }
+    Quiz.objects.bulk_create(quizzes.values())
+    questions = {
+        question.pk: duplicate(question, quiz_id=quizzes[question.quiz_id].pk)
+        for question in Question.objects.filter(quiz__in=quizzes)
+    }
+    Question.objects.bulk_create(questions.values())
+    Option.objects.bulk_create(
+        duplicate(option, question_id=questions[option.question_id].pk)
+        for option in Option.objects.filter(question__in=questions)
+    )
 
 
 # Questions, including the correct answers, so for those who manage the course only.

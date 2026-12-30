@@ -14,6 +14,7 @@
   <a class="btn btn-outline-primary" href="{% url 'course_log' course.pk %}">Log</a>
   <a class="btn btn-outline-primary" href="{% url 'join_code' course.pk %}">Join code</a>
   {% if access.is_admin %}
+  <a class="btn btn-outline-primary" href="{% url 'course_copy' course.pk %}">Copy course</a>
   <form method="post" action="{% if course.is_archived %}{% url 'course_unarchive' course.pk %}{% else %}{% url 'course_archive' course.pk %}{% endif %}">
     {% csrf_token %}<button class="btn btn-outline-secondary">{% if course.is_archived %}Unarchive{% else %}Archive{% endif %} course</button>
   </form>

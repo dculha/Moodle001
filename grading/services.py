@@ -18,6 +18,7 @@ from assignments.models import Assignment, Submission
 from assignments.services import get_assignment
 from audit import services as audit
 from audit.models import Action
+from courses.copying import duplicate
 from courses.models import Enrolment
 from courses.policy import require_change, require_manage, require_view
 from courses.rules import STUDENT
@@ -421,6 +422,19 @@ def save_weights(actor, course_id, rows, *, seen_version):
     new = ", ".join(map(str, list_categories(course)))
     changed = audit.build(actor, Action.WEIGHTS_CHANGED, course=course, old=old, new=new)
     audit.record_all([changed, *entries])
+
+
+def copy_weights(copy):
+    """Part of copying a course, which has checked permissions."""
+    categories = {
+        category.pk: duplicate(category, course_id=copy.target.pk)
+        for category in copy.source.grade_categories.order_by("pk")
+    }
+    GradeCategory.objects.bulk_create(categories.values())
+    CategorisedItem.objects.bulk_create(
+        CategorisedItem(item=copy.items[row.item_id], category=categories[row.category_id])
+        for row in CategorisedItem.objects.filter(item__in=copy.items)
+    )
 
 
 @transaction.atomic

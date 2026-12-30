@@ -3,7 +3,7 @@
 {% block content %}
 {% if course %}<p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>{% endif %}
 <h1>{% if course %}Log{% else %}Log of all changes{% endif %}</h1>
-<p>Changes to grades, maximum grades, quiz questions, roles and enrolments{% if not course %}, and to accounts{% endif %}, and forum posts deleted by someone other than their author. Names are shown as they were at the time, email addresses as they are now.</p>
+<p>Changes to grades, maximum grades, quiz questions, roles and enrolments, copied courses{% if not course %}, and to accounts{% endif %}, and forum posts deleted by someone other than their author. Names are shown as they were at the time, email addresses as they are now.</p>
 <form method="get" role="search" class="row g-2 align-items-end mb-3">
   {% for field in form %}
   <div class="col-sm-6 col-md-3">

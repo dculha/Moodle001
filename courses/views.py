@@ -7,9 +7,11 @@ from django.views.decorators.http import require_GET, require_http_methods
 from identity.policy import require_admin
 
 from . import content, services
+from .copying import copy_course
 from .forms import (
     AdminCourseForm,
     CategoryForm,
+    CopyCourseForm,
     EnrolForm,
     EnrolStudentForm,
     JoinForm,
@@ -154,6 +156,27 @@ def course_create(request):
             return redirect("course_detail", course_id=course.pk)
     context = {"form": form, "has_categories": Category.objects.exists()}
     return render(request, "courses/course_form.html", context)
+
+
+@require_http_methods(["GET", "POST"])
+def course_copy(request, course_id):
+    require_admin(request.user)
+    source, _ = require_view(request.user, course_id)
+    initial = {name: getattr(source, name) for name in ("category", "title", "description")}
+    form = CopyCourseForm(request.POST or None, initial=initial)
+    if form.is_valid():
+        try:
+            course = copy_course(request.user, course_id, **form.cleaned_data)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(
+                request,
+                f"{source.title} was copied. Students cannot see the copy yet. "
+                "Enrol a teacher, and check the due dates before making it visible.",
+            )
+            return redirect("course_detail", course_id=course.pk)
+    return render(request, "courses/course_copy.html", {"form": form, "course": source})
 
 
 @require_GET

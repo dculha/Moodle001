@@ -3,6 +3,7 @@ from django.db import models
 
 
 class Action(models.TextChoices):
+    COURSE_COPIED = "course-copied", "Course copied"
     GRADE_GIVEN = "grade-given", "Grade given"
     GRADE_CHANGED = "grade-changed", "Grade changed"
     GRADE_RELEASED = "grade-released", "Grade released"

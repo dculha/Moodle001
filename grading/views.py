@@ -1,13 +1,16 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
+from django.utils.http import content_disposition_header
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from courses.policy import require_manage, require_view
 from identity.editing import EditConflict
 
 from . import services
+from .export import export_gradebook
 from .forms import GradeForm, ItemCategoriesForm, WeightsForm
 
 
@@ -22,6 +25,17 @@ def course_grades(request, course_id):
         context = services.get_own_grades(request.user, course_id)
         template = "grading/own_grades.html"
     return render(request, template, {"course": course, **context})
+
+
+@require_GET
+@never_cache
+def grades_export(request, course_id):
+    name, contents = export_gradebook(request.user, course_id)
+    return HttpResponse(
+        contents,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": content_disposition_header(True, name)},
+    )
 
 
 @require_http_methods(["GET", "POST"])

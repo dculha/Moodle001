@@ -182,6 +182,14 @@ class Teacher(Person):
         self.open(f"{self.course}grades/", "Weights: ", name="Gradebook, 100 students")
 
     @task(1)
+    def download_grades(self):
+        address = f"{self.course}grades/export/"
+        name = "Excel file, 100 students"
+        with self.client.get(address, name=name, catch_response=True) as response:
+            if not (response.content or b"").startswith(b"PK"):
+                response.failure("Not an Excel file")
+
+    @task(1)
     def view_progress(self):
         self.open(f"{self.course}progress/", "Student 99", name="Progress, 100 students")
 

@@ -38,6 +38,7 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - A `Grade` belongs to an enrolment and an assignment, not to a submission. Quiz scores are not grades; the gradebook reads them through `quizzes.services.get_course_results`. Never show a student a grade without `released_at`.
 - `grading.GradeCategory` weighs the course total; `courses.Category` groups courses. Calculate totals only with `_get_total`, so that teachers and students see the same.
 - Forum pages go through `forums.services`, which gives 404 while the course's forum is off. Deleting a reply must clear its text. Only authors edit posts.
+- `grading/export.py` writes the gradebook to Excel from `get_gradebook`, never with its own totals. Write every text with `_add_text`, or a name can become a formula.
 - `completion.Tick` holds only what students mark by hand. Whether an assignment or quiz is done is worked out from submissions and attempts, never stored.
 - Changes to grades, roles, enrolments and account status must call `audit.services.record` in the same transaction, only when something changed. Never log feedback or forum text. Log pages must show who someone is by more than their name, which users can change.
 - Store uploads inside `files.services.file_transaction()` and serve them only with `files.services.download()` after a permission check. `media/` is private and must never be published by a web server.

@@ -3,7 +3,11 @@
 {% block content %}
 <p><a href="{% url 'course_detail' course.pk %}">Back to {{ course.title }}</a></p>
 <h1>Grades</h1>
-<p><a class="btn btn-outline-primary" href="{% url 'grade_weights' course.pk %}">Grade weights</a></p>
+<p class="d-flex flex-wrap gap-2">
+  <a class="btn btn-outline-primary" href="{% url 'grade_weights' course.pk %}">Grade weights</a>
+  {% if rows and columns %}<a class="btn btn-outline-primary" href="{% url 'grades_export' course.pk %}">Download as Excel file</a>{% endif %}
+</p>
+{% if rows and columns %}<p>The file contains names, email addresses and grades, also unreleased ones. Keep it safe, and share it only with people who may see them.</p>{% endif %}
 {% if left_out %}<div class="alert alert-warning">These have no grade category, so they do not count in the total: {% for column in left_out %}{{ column.item.title }}{% if not forloop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
 {% if rows and columns %}
 <p>The total counts released grades and quiz scores, and leaves out what is hidden from students. After its due date, a quiz that was not taken counts as 0, except for students who joined later. Students see the same total.</p>

@@ -23,6 +23,7 @@
 | UC-19 | Discuss | Student, teacher | Everyone who can open the course starts discussions and replies while its forum is on; authors edit and delete their own posts; teachers and admins pin, lock and delete; nobody else learns of them |
 | UC-20 | Get emails about news | Student, teacher | Released grades and new announcements are emailed, without points, feedback or text, to those who can open them at that moment; everyone can turn each kind off |
 | UC-21 | Copy a course | Admin | The copy has the same content, quizzes and weights, with moved due dates; it starts hidden and holds nothing about people; changing one course never changes the other; if anything fails, nothing is copied, except that an archived course is copied without items whose file is missing |
+| UC-22 | Download grades | Teacher, admin | The Excel file shows the same grades and totals as the gradebook, and marks what is not released; names and titles are never formulas; students cannot download it |
 
 UC-10 belongs to M7, UC-11 and UC-12 to M8.
 
@@ -115,3 +116,6 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 85. **Due dates in a copy:** all move by the same number of days, forward or back, and keep their time of day. If one would fall outside 2000 to 2099, nothing is copied.
 86. **Missing files:** if a file is missing on disk, nothing is copied and the admin is told which item it belongs to. In an archived course nobody can replace it, so there the item is left out and named in a warning.
 87. **Copies in the log:** the log of the copy shows who copied it and how the due dates moved. Only admins see from which course, because its teachers may not know that course.
+88. **Downloading grades:** teachers of the course and admins, also in archived courses. The file holds the name, email address and status of each student in the gradebook, their points and their total, but no feedback. It is made for each download and not kept.
+89. **Unreleased grades in the file:** included, shown as "not released", and listed on the second sheet. They do not count in the total, as in the gradebook.
+90. **After the download:** the file is outside the control of the site, and the page says so. Downloads are not logged, because the log holds changes only.

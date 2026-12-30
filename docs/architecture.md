@@ -51,6 +51,7 @@ Django models mix data and database code, so rules are kept in separate plain fu
 | File contents are stored outside the database and the public web folder; every download passes a permission check | Submissions and hidden items must not be reachable by direct link |
 | Files keep a random name on disk, and their type is decided from the extension and contents | Uploaded names and the browser's claims cannot be trusted |
 | Copying a course duplicates its files | Replacing a file deletes the old one, which would break the other course |
+| Grades are downloaded as an Excel file, not CSV | Excel reads CSV by the computer's regional settings, so with Turkish ones columns and decimals can go wrong; CSV cells can also turn into formulas |
 | Server-rendered pages, no separate frontend or API | Avoids building and testing two applications |
 | The use cases write the log themselves, in the same transaction | A database trigger would not know who made the change; the log pages are in Courses, because Audit knows no courses |
 | Wrong passwords are counted in the database | The site runs as several processes, and no other shared storage is needed |
@@ -80,6 +81,7 @@ Accepted for now:
 | Small interactions | HTMX, only where needed |
 | Styling | Bootstrap |
 | Text pages | Markdown, rendered by markdown-it-py |
+| Excel files | openpyxl |
 | Tests | pytest; Playwright for the core flow, axe for accessibility |
 | Uploaded files | Private local folder |
 | Running outside development | Gunicorn; WhiteNoise serves the styling |

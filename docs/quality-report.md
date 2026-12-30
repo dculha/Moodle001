@@ -1,6 +1,6 @@
 # Quality report
 
-Measured on 29 December 2026, at the end of M6. Performance was measured again on 30 December 2026, at the end of M17, with quizzes, the log, announcements, deadlines, grade weights, progress, forums and notifications.
+Measured on 29 December 2026, at the end of M6. Performance was measured again on 30 December 2026, at the end of M19, with quizzes, the log, announcements, deadlines, grade weights, progress, forums, notifications and Excel files.
 
 | ID | Target | Result |
 |---|---|---|
@@ -18,26 +18,27 @@ Measured on 29 December 2026, at the end of M6. Performance was measured again o
 
 | Page | Requests | Average | 95% within |
 |---|---|---|---|
-| Signing in | 50 | 180 ms | 210 ms |
-| Gradebook with 100 students | 4 | 93 ms | 115 ms |
-| Saving a grade | 17 | 84 ms | 107 ms |
-| Submitting a 0.5 MB file | 39 | 78 ms | 120 ms |
-| Marking an item as done | 36 | 64 ms | 85 ms |
-| Posting a reply in the forum | 17 | 63 ms | 87 ms |
-| Log of all changes | 11 | 62 ms | 86 ms |
-| Handing in a quiz | 48 | 61 ms | 84 ms |
-| Posting an announcement to 100 students | 8 | 55 ms | 65 ms |
-| Assignment page (student) | 92 | 51 ms | 71 ms |
-| Course page | 345 | 47 ms | 62 ms |
-| Progress of 100 students | 6 | 47 ms | 62 ms |
-| Dashboard | 56 | 42 ms | 59 ms |
-| Discussion | 34 | 38 ms | 53 ms |
-| Own grades | 62 | 32 ms | 46 ms |
-| Deadlines | 38 | 32 ms | 45 ms |
-| Forum | 34 | 26 ms | 39 ms |
-| **All requests** | **1,270** | **47 ms** | **94 ms** |
+| Signing in | 50 | 181 ms | 200 ms |
+| Gradebook with 100 students | 17 | 89 ms | 109 ms |
+| Saving a grade | 18 | 79 ms | 99 ms |
+| Submitting a 0.5 MB file | 36 | 78 ms | 110 ms |
+| Gradebook of 100 students as an Excel file | 5 | 69 ms | 73 ms |
+| Posting a reply in the forum | 18 | 64 ms | 97 ms |
+| Log of all changes | 5 | 63 ms | 86 ms |
+| Handing in a quiz | 43 | 62 ms | 79 ms |
+| Marking an item as done | 47 | 62 ms | 85 ms |
+| Progress of 100 students | 2 | 52 ms | 58 ms |
+| Assignment page (student) | 85 | 51 ms | 69 ms |
+| Course page | 339 | 45 ms | 61 ms |
+| Dashboard | 49 | 41 ms | 61 ms |
+| Posting an announcement to 100 students | 2 | 37 ms | 41 ms |
+| Discussion | 37 | 37 ms | 48 ms |
+| Own grades | 55 | 32 ms | 42 ms |
+| Deadlines | 59 | 32 ms | 45 ms |
+| Forum | 39 | 28 ms | 38 ms |
+| **All requests** | **1,260** | **47 ms** | **97 ms** |
 
-No request failed, and the slowest took 229 ms. Showing progress, added in M14, made the course page slower (30 ms on average in M13) and the dashboard slightly (34 ms). Forums changed neither, and limiting sign-in attempts did not make signing in slower. Queueing 100 emails takes little time (posting an announcement took 47 ms in M16). The emails themselves were not sent during the test. No page needed to be made faster.
+No request failed, and the slowest took 210 ms. Showing progress, added in M14, made the course page slower (30 ms on average in M13) and the dashboard slightly (34 ms). Forums changed neither, and limiting sign-in attempts did not make signing in slower. Queueing 100 emails takes little time (posting an announcement took 47 ms in M16 without it and 55 ms in M17 with it). The emails themselves were not sent during the test. No page needed to be made faster.
 
 An earlier run in M8 was just as fast, but 2 of its 1,310 requests were lost. Gunicorn closed idle connections after 2 seconds, and a click at that moment got no answer. With clicks timed at that moment, 36 of 1,502 were lost, and none after the time was set to 75 seconds in `gunicorn.conf.py`.
 
@@ -99,5 +100,6 @@ About 25 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Comm
 13. **Edit a section** in two tabs and save both. Are the message and the present values read out in the second?
 14. **Turn off an email** on your profile. Are the two checkboxes read with their labels, and is it clear that it was saved?
 15. **Copy a course** as an admin and leave the days empty. Is the error read together with its field, and the help text too?
+16. **Download the grades** as a teacher and open the file. Does the link say what it does, and are unreleased grades read as such?
 
 Note the date and any problems here.

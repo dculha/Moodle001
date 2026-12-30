@@ -159,6 +159,18 @@ def test_texts_never_become_formulas(teacher, student, course, add_assignment, g
     assert name.startswith("-1-1-grades-")
 
 
+@pytest.mark.parametrize("character", ["\ufffe", "\uffff", "\x07"])
+def test_no_name_can_break_the_file(as_user, teacher, student, full, character):
+    as_user(student).post(url("profile"), {"name": f"Sam{character}my"})
+    student.refresh_from_db()
+    assert student.name == f"Sam{character}my" or character == "\x07"
+    Course.objects.update(title=f"Programming{character}")
+    workbook = read(teacher, full)
+    assert workbook["Grades"]["A2"].value.startswith("Sam")
+    assert character not in workbook["Grades"]["A2"].value
+    assert workbook["Notes"]["B1"].value == "CS101 Programming"
+
+
 def test_feedback_is_left_out(teacher, full):
     _, contents = export_gradebook(teacher, full.pk)
     with ZipFile(BytesIO(contents)) as archive:

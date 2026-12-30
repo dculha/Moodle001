@@ -17,6 +17,9 @@ from .services import get_gradebook
 # Shown after the number, so that the cell still holds a number. With "General"
 # instead of "0.00", some programs leave the text out.
 NOT_RELEASED = '0.00" (not released)"'
+# Not allowed in the file. With one of them, no program could open it. The first two
+# are missing from the list of openpyxl.
+FORBIDDEN = re.compile(f"[\ufffe\uffff]|{ILLEGAL_CHARACTERS_RE.pattern}")
 HIGHLIGHT = PatternFill("solid", fgColor="FFF2CC")
 
 
@@ -37,7 +40,7 @@ def export_gradebook(actor, course_id):
 def _add_text(sheet, row, column, text, *, bold=False):
     """Users choose names and titles, so these must never become formulas, also
     not when someone edits the cell later."""
-    cell = sheet.cell(row, column, ILLEGAL_CHARACTERS_RE.sub("", text))
+    cell = sheet.cell(row, column, FORBIDDEN.sub("", text))
     cell.data_type = "s"
     cell.quotePrefix = True
     cell.font = Font(bold=bold)

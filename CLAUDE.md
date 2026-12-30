@@ -48,7 +48,7 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - Forms that edit shared data use `EditMixin`: call `form.track(values)` in the view, pass `form.form_version` to the service, and call `identity.editing.check_version` there after locking. Tests send such forms with `helpers.edit`.
 - Password reset emails go through `identity/password_reset.py`. Queue every request, with or without an account, and never store a link.
 - Notification emails never contain points, feedback or announcement text. Check access and settings when sending, not when queueing.
-- Tests that use the `browser_name` fixture run in Chromium, Firefox and WebKit. WebKit scrolls and focuses a moment late, and reaches links with Alt+Tab, so wait for the result instead of reading it at once.
+- Tests that use the `browser_name` fixture run in Chromium, Firefox and WebKit. WebKit reaches links with Alt+Tab. It scrolls to a focused field, and focuses the `autofocus` field of a new page, a moment late, so wait for those. Focus itself moves at once when a key is pressed.
 - New pages belong in the list in `tests/test_accessibility.py`. Give wide tables `table-responsive position-relative`, and keep links off grey backgrounds: Bootstrap's blue is too pale there.
 - `scripts/backup.py` and `scripts/restore.py` must keep refusing to overwrite data.
 

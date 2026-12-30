@@ -43,11 +43,18 @@ def section_create(request, course_id):
 @require_http_methods(["GET", "POST"])
 def section_edit(request, course_id, section_id):
     section = content.get_section(request.user, course_id, section_id)
-    initial = {"title": section.title, "is_visible": section.is_visible}
-    form = SectionForm(request.POST or None, initial=initial)
+    values = content.get_section_values(section)
+    form = SectionForm(request.POST or None, initial=values)
+    form.track(values)
     if form.is_valid():
         try:
-            content.update_section(request.user, course_id, section_id, **form.cleaned_data)
+            content.update_section(
+                request.user,
+                course_id,
+                section_id,
+                form_version=form.form_version,
+                **form.cleaned_data,
+            )
         except ValidationError as error:
             form.add_error(None, error)
         else:
@@ -138,23 +145,26 @@ def item_edit(request, course_id, item_id):
     item = content.get_item(request.user, course_id, item_id)
     if item.type in external_item_pages:
         return redirect(external_item_pages[item.type].edit, course_id, item_id)
-    initial = {
-        "title": item.title,
-        "is_visible": item.is_visible,
-        "section": item.section_id,
-        "content": item.text if item.type == ItemType.PAGE else item.url,
-    }
+    values = content.get_item_values(item)
+    # A form cannot show a file, and would take it for a new upload.
+    initial = values | ({"content": None} if item.type == ItemType.FILE else {})
     form = ITEM_FORMS[item.type](
         request.POST or None,
         request.FILES or None,
         initial=initial,
         sections=course.sections.order_by("position"),
     )
+    form.track(values)
     if form.is_valid():
         data = dict(form.cleaned_data)
         try:
             content.update_item(
-                request.user, course_id, item_id, section_id=data.pop("section").pk, **data
+                request.user,
+                course_id,
+                item_id,
+                section_id=data.pop("section").pk,
+                form_version=form.form_version,
+                **data,
             )
         except ValidationError as error:
             form.add_error(None, error)

@@ -21,6 +21,7 @@ from audit.models import Action
 from courses.models import Enrolment
 from courses.policy import require_change, require_manage, require_view
 from courses.rules import STUDENT
+from identity.editing import check_version
 from quizzes.models import Attempt, Quiz
 from quizzes.services import get_course_results, list_course_quizzes
 
@@ -48,6 +49,14 @@ class StudentWork:
 # Grading
 
 
+def get_grade_values(grade):
+    """What the grading form shows. `grade` is None if there is none yet."""
+    return {
+        "points": grade.points if grade else None,
+        "feedback": grade.feedback if grade else "",
+    }
+
+
 def get_student_work(actor, course_id, item_id, enrolment_id):
     """What a teacher grades: a student, or a former student who has work or a grade."""
     course, _ = require_manage(actor, course_id)
@@ -55,9 +64,20 @@ def get_student_work(actor, course_id, item_id, enrolment_id):
 
 
 @transaction.atomic
-def save_grade(actor, course_id, item_id, enrolment_id, *, points, feedback, seen_version):
+def save_grade(
+    actor,
+    course_id,
+    item_id,
+    enrolment_id,
+    *,
+    points,
+    feedback,
+    seen_version,
+    form_version=None,
+):
     """Give a grade or change it. A new grade stays hidden until it is released;
-    a change to a released one shows immediately."""
+    a change to a released one shows immediately. `seen_version` is of the work,
+    `form_version` of the grade."""
     course, _ = require_change(actor, course_id)
     assignment = get_assignment(actor, course_id, item_id)
     work = _find_student_work(course, assignment, enrolment_id)
@@ -66,6 +86,11 @@ def save_grade(actor, course_id, item_id, enrolment_id, *, points, feedback, see
             "Nothing was saved, because the student handed in work after you opened this "
             "page. The new work is shown here. Check it, then save the grade again."
         )
+    check_version(
+        form_version,
+        current=get_grade_values(work.grade),
+        wanted={"points": points, "feedback": feedback},
+    )
     check_points(points, assignment.max_points)
     grade = work.grade or Grade(assignment=assignment, enrolment=work.enrolment)
     is_new = grade.pk is None

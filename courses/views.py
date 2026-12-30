@@ -186,9 +186,12 @@ def course_edit(request, course_id):
     form_class = AdminCourseForm if access.is_admin else TeacherCourseForm
     initial = {name: getattr(course, name) for name in form_class.base_fields}
     form = form_class(request.POST or None, initial=initial)
+    form.track(initial)
     if form.is_valid():
         try:
-            services.update_course(request.user, course_id, **form.cleaned_data)
+            services.update_course(
+                request.user, course_id, form_version=form.form_version, **form.cleaned_data
+            )
         except ValidationError as error:
             form.add_error(None, error)
         else:

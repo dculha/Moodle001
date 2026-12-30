@@ -21,6 +21,7 @@ from courses import content
 from courses.models import CourseItem, ItemType
 from courses.policy import require_change, require_manage, require_student, require_view
 from courses.rules import STUDENT
+from identity.editing import check_version
 
 from .models import Answer, Attempt, Option, Question, QuestionType, Quiz
 from .rules import (
@@ -67,6 +68,15 @@ class AnswersKnown(ValidationError):
     """The teacher was not warned yet that students could see the answers."""
 
 
+def get_quiz_values(quiz):
+    """What the form for editing shows, by field name."""
+    return content.get_place_values(quiz.item) | {
+        "instructions": quiz.instructions,
+        "due_at": quiz.due_at,
+        "max_attempts": quiz.max_attempts,
+    }
+
+
 @transaction.atomic
 def update_quiz(
     actor,
@@ -80,11 +90,24 @@ def update_quiz(
     due_at,
     max_attempts,
     answers_warned=False,
+    form_version=None,
 ):
     """`answers_warned` says that the teacher was warned about opening the quiz
     again after students could see the correct answers."""
     course, _ = require_change(actor, course_id)
     quiz = get_quiz(actor, course_id, item_id)
+    check_version(
+        form_version,
+        current=get_quiz_values(quiz),
+        wanted={
+            "title": title,
+            "is_visible": is_visible,
+            "section": section_id,
+            "instructions": instructions,
+            "due_at": due_at,
+            "max_attempts": max_attempts,
+        },
+    )
     if not answers_warned and reopens_with_known_answers(
         now=timezone.now(),
         old_due_at=quiz.due_at,

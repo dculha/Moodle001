@@ -222,6 +222,7 @@ class Teacher(Person):
         student = random.choice(students)
         form = self.open(student, "Save grade", name="Grading form")
         seen = re.search(r'name="seen_version" value="([^"]*)"', form)
+        version = re.search(r'name="form_version" value="([^"]*)"', form)
         self.wait()
         self.send(
             student,
@@ -230,6 +231,7 @@ class Teacher(Person):
                 "points": str(random.randint(0, 40) / 2),
                 "feedback": "Good",
                 "seen_version": seen[1] if seen else "",
+                "form_version": version[1] if version else "",
             },
             expected="was saved",
             name="Saving a grade",

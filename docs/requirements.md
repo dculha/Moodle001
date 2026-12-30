@@ -73,6 +73,7 @@ Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private me
 | M13 | Weighted grade categories |
 | M14 | Activity completion |
 | M15 | Course forums |
+| M16 | Hardening: limited sign-in attempts, no overwritten edits, queued password reset emails |
 
 
 ## Non-functional requirements
@@ -82,7 +83,7 @@ Third-party plugins, SCORM/H5P/LTI, single sign-on, bulk user import, private me
 | NFR-1 | Performance | 95% of requests finish within 1 second with 50 simultaneous users |
 | NFR-4 | Reliability | A confirmed submission survives an application restart |
 | NFR-5 | Recovery | One documented, successfully tested backup and restore |
-| NFR-6 | Security | Passwords hashed; automated tests show each role is denied actions it should not perform |
+| NFR-6 | Security | Passwords hashed and guessing them limited; automated tests show each role is denied actions it should not perform |
 | NFR-8 | Accessibility | Core pages meet WCAG 2.2 AA |
 | NFR-9 | Usability | Core flow works on phone and desktop |
 | NFR-11 | Maintainability | Grading and permission rules covered by automated tests |

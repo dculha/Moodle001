@@ -42,25 +42,23 @@ def assignment_create(request, course_id, section_id):
 def assignment_edit(request, course_id, item_id):
     course, _ = require_manage(request.user, course_id)
     assignment = services.get_assignment(request.user, course_id, item_id)
-    initial = {
-        "title": assignment.item.title,
-        "is_visible": assignment.item.is_visible,
-        "section": assignment.item.section_id,
-        "instructions": assignment.instructions,
-        "due_at": assignment.due_at,
-        "max_points": assignment.max_points,
-        "accepts_late": assignment.accepts_late,
-    }
+    values = services.get_assignment_values(assignment)
     form = AssignmentForm(
         request.POST or None,
-        initial=initial,
+        initial=values,
         sections=course.sections.order_by("position"),
     )
+    form.track(values)
     if form.is_valid():
         data = dict(form.cleaned_data)
         try:
             services.update_assignment(
-                request.user, course_id, item_id, section_id=data.pop("section").pk, **data
+                request.user,
+                course_id,
+                item_id,
+                section_id=data.pop("section").pk,
+                form_version=form.form_version,
+                **data,
             )
         except ValidationError as error:
             form.add_error(None, error)

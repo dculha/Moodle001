@@ -12,6 +12,7 @@ python3.13 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt   # se
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py createsuperuser                                  # first LMS administrator
 .venv/bin/python manage.py runserver                                        # emails print here
+.venv/bin/python manage.py send_emails                                      # password resets, needed when LMS_DEBUG=0
 .venv/bin/pytest                                                            # all tests
 .venv/bin/pytest tests/test_foundation.py::test_home_page_loads             # one test
 .venv/bin/python manage.py makemigrations --check --dry-run                 # missing migrations?
@@ -42,6 +43,8 @@ A modular monolith with server-rendered pages. `docs/` is the source of truth: `
 - Shared test fixtures are in `tests/conftest.py`. Two `pytest` processes at once need different `LMS_DB_NAME` values, or they clash over one test database; the named database need not exist.
 - `tests/test_core_flow.py` runs the core flow in a real browser. Create its data before Playwright starts, because Django refuses database access while it runs.
 - `identity.User` signs in by email, case-insensitively. `is_admin` is the LMS administrator role; `is_superuser` is only Django's own flag. Teacher and student are per-course roles and never belong on `User`. Suspend users with `is_active=False` rather than deleting them.
+- Forms that edit shared data use `EditMixin`: call `form.track(values)` in the view, pass `form.form_version` to the service, and call `identity.editing.check_version` there after locking. Tests send such forms with `helpers.edit`.
+- Password reset emails go through `identity/password_reset.py`. Queue every request, with or without an account, and never store a link.
 - New pages belong in the list in `tests/test_accessibility.py`. Give wide tables `table-responsive position-relative`, and keep links off grey backgrounds: Bootstrap's blue is too pale there.
 - `scripts/backup.py` and `scripts/restore.py` must keep refusing to overwrite data.
 

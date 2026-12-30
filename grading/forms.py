@@ -1,6 +1,6 @@
 from django import forms
 
-from identity.forms import BootstrapMixin
+from identity.forms import BootstrapMixin, EditMixin
 
 from .rules import MAX_CATEGORIES
 
@@ -14,7 +14,7 @@ class PointsField(forms.DecimalField):
         return super().to_python(value.replace(",", ".") if isinstance(value, str) else value)
 
 
-class GradeForm(BootstrapMixin, forms.Form):
+class GradeForm(EditMixin, BootstrapMixin, forms.Form):
     points = PointsField(max_digits=6, decimal_places=2)
     feedback = forms.CharField(
         required=False,

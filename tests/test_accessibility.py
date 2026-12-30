@@ -381,6 +381,22 @@ def test_form_mistakes_are_announced(open_browser):
         assert not find_violations(page)
 
 
+def test_an_edit_conflict_is_accessible(open_browser):
+    for viewport in (DESKTOP, NARROW):
+        for name, page, addresses in open_browser(viewport):
+            if name != "Tess":
+                continue
+            page.goto(next(address for address in addresses if "/sections/" in address and "new" not in address))
+            page.locator("[name=form_version]").evaluate("field => { field.value = 'old' }")
+            page.get_by_label("Title").fill("Mine")
+            page.get_by_role("button", name="Save").click()
+            assert "Nothing was saved" in page.get_by_role("alert").inner_text()
+            assert page.get_by_role("heading", name="Present values").is_visible()
+            assert page.get_by_label("Title").input_value() == "Mine"
+            assert not find_violations(page)
+            assert not page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+
+
 def test_keyboard(open_browser):
     """Everything can be reached with Tab, in order, with visible focus."""
     describe = """() => {

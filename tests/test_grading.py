@@ -10,7 +10,7 @@ from django.db import connection, transaction
 from django.http import Http404
 from django.urls import reverse
 from django.utils import timezone
-from helpers import make_user, url, wait_until_blocked
+from helpers import edit, make_user, url, wait_until_blocked
 
 from assignments import services as assignment_services
 from assignments.models import Assignment, Submission
@@ -133,7 +133,7 @@ def test_teacher_grades_and_releases(as_user, teacher, student, work_ids):
         "feedback": "Well argued",
         "seen_version": response.context["seen_version"],
     }
-    page = client.post(grade_page, data, follow=True).content.decode()
+    page = edit(client, grade_page, data, follow=True).content.decode()
     assert "until you release it" in page and "Release 1 grade" in page
     grade = Grade.objects.get()
     assert (grade.points, grade.feedback, grade.grader) == (
@@ -181,8 +181,11 @@ def test_changing_a_released_grade_shows_immediately(as_user, teacher, student, 
 
 
 def test_missing_work_can_be_graded(as_user, teacher, work_ids):
-    page = as_user(teacher).post(
-        url("grade", *work_ids), {"points": "0", "seen_version": ""}, follow=True
+    page = edit(
+        as_user(teacher),
+        url("grade", *work_ids),
+        {"points": "0", "seen_version": ""},
+        follow=True,
     )
     assert "was saved" in page.content.decode()
     assert Grade.objects.get().points == 0 and not Submission.objects.exists()
@@ -190,8 +193,10 @@ def test_missing_work_can_be_graded(as_user, teacher, work_ids):
 
 @pytest.mark.parametrize("points", ["20.5", "-1", "", "ten"])
 def test_invalid_points_are_refused(as_user, teacher, work_ids, points):
-    response = as_user(teacher).post(
-        url("grade", *work_ids), {"points": points, "feedback": "Keep me", "seen_version": ""}
+    response = edit(
+        as_user(teacher),
+        url("grade", *work_ids),
+        {"points": points, "feedback": "Keep me", "seen_version": ""},
     )
     assert "points" in response.context["form"].errors
     assert "Keep me" in response.content.decode() and not Grade.objects.exists()
@@ -207,16 +212,16 @@ def test_work_replaced_while_grading(as_user, teacher, student, work_ids, has_ea
     assignment_services.submit(student, *work_ids[:2], text="New work")
 
     # An unrelated mistake must not hide that the work changed.
-    response = client.post(address, {"points": "ten", "seen_version": seen})
+    response = edit(client, address, {"points": "ten", "seen_version": seen})
     assert response.context["seen_version"] == seen
 
     data = {"points": "12", "feedback": "Typed feedback", "seen_version": seen}
-    response = client.post(address, data)
+    response = edit(client, address, data)
     page = response.content.decode()
     assert "Nothing was saved" in page and "New work" in page and "Typed feedback" in page
     assert not Grade.objects.exists()
 
-    client.post(address, {**data, "seen_version": response.context["seen_version"]})
+    edit(client, address, {**data, "seen_version": response.context["seen_version"]})
     assert Grade.objects.get().points == 12
 
 
@@ -277,9 +282,9 @@ def test_maximum_cannot_go_below_points_given(as_user, teacher, assignment, work
     give(teacher, work_ids, points="15.5")
     data = {"title": "Essay", "due_at": "2030-06-01T12:00", "section": section.pk}
     address = url("assignment_edit", *work_ids[:2])
-    response = as_user(teacher).post(address, {**data, "max_points": "15"})
+    response = edit(as_user(teacher), address, {**data, "max_points": "15"})
     assert "15.50 points" in str(response.context["form"].errors["max_points"])
-    as_user(teacher).post(address, {**data, "max_points": "16"})
+    edit(as_user(teacher), address, {**data, "max_points": "16"})
     assert Assignment.objects.get().max_points == 16
 
 

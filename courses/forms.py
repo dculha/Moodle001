@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 
 from audit.models import Action
 from files.rules import MAX_SIZE
-from identity.forms import BootstrapMixin
+from identity.forms import BootstrapMixin, EditMixin
 
 from .models import Category, ItemType, Role, Section
 
@@ -43,14 +43,14 @@ class CategoryForm(BootstrapMixin, forms.Form):
     name = forms.CharField(max_length=100)
 
 
-class NewCourseForm(BootstrapMixin, forms.Form):
+class NewCourseForm(EditMixin, BootstrapMixin, forms.Form):
     category = forms.ModelChoiceField(Category.objects.order_by("name"))
     code = forms.CharField(max_length=30, help_text="Unique, for example CS101.")
     title = forms.CharField(max_length=200)
     description = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 5}))
 
 
-class TeacherCourseForm(BootstrapMixin, forms.Form):
+class TeacherCourseForm(EditMixin, BootstrapMixin, forms.Form):
     description = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 5}))
     is_visible = forms.BooleanField(label="Visible to students", required=False)
 
@@ -97,7 +97,7 @@ class LogForm(BootstrapMixin, forms.Form):
     )
 
 
-class SectionForm(BootstrapMixin, forms.Form):
+class SectionForm(EditMixin, BootstrapMixin, forms.Form):
     title = forms.CharField(max_length=200)
     is_visible = forms.BooleanField(label="Visible to students", required=False)
 

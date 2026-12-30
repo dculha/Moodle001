@@ -2,8 +2,8 @@
 
 | ID | Use case | Actor | Acceptance criteria |
 |---|---|---|---|
-| UC-1 | Sign in | Any user | Valid credentials open the user's dashboard; invalid ones give an error that does not reveal whether the account exists; suspended users are refused |
-| UC-2 | Manage users | Admin | Can create, edit and suspend users; emails are unique; suspending keeps past submissions and grades |
+| UC-1 | Sign in | Any user | Valid credentials open the user's dashboard; invalid ones give an error that does not reveal whether the account exists; suspended users are refused; so is anyone after too many wrong passwords |
+| UC-2 | Manage users | Admin | Can create, edit and suspend users; emails are unique; suspending keeps past submissions and grades; two admins editing the same user do not overwrite each other |
 | UC-3 | Create a course | Admin | Course has a unique code, title and category; it starts hidden from students |
 | UC-4 | Enrol users | Admin, teacher | Admin assigns teachers and students; a teacher can enrol students only in their own course; no duplicate enrolments |
 | UC-5 | Build course content | Teacher | Can add, edit, reorder and hide sections and items; students never see hidden items, even by direct link |
@@ -98,3 +98,7 @@ UC-10 belongs to M7, UC-11 and UC-12 to M8.
 70. **Moderation:** teachers of the course and admins can pin and lock discussions and delete any post or discussion, but not edit someone else's words. A locked discussion accepts no replies from anyone; posts in it can still be edited and deleted.
 71. **Deleted by someone else:** logged with who did it, the author and the title of the discussion, never the text. Deleting a discussion adds one entry for each other author, with their number of posts.
 72. **Forums over time:** read-only in archived courses. Posts stay, with the name, when their author leaves the course. Nothing is emailed.
+73. **Sign-in attempts:** after 10 wrong passwords for one email address within 15 minutes, signing in with it is refused, also with the right password, until the oldest of them is 15 minutes ago. The message is the same whether or not the account exists. Signing in or choosing a new password through an emailed link starts the count again. This lets others keep someone from signing in for a while; without a limit, guessing could go on forever.
+74. **Attempts from one network:** at most 100 wrong passwords within 15 minutes, for all accounts together. It is higher because a classroom can share one network address.
+75. **Editing at the same time:** if a user, course, section, item, assignment, quiz or grade was changed after the page for editing it was opened, nothing is saved. The page keeps what was entered, shows the present values that differ, and saving again replaces them. Sending the same change twice is not refused.
+76. **Password reset emails:** sent by a separate command, usually within seconds. The page takes equally long for every address, so its speed does not reveal who has an account. If sending fails, it is tried again for a day.

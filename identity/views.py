@@ -58,20 +58,16 @@ def user_create(request):
 @require_http_methods(["GET", "POST"])
 def user_edit(request, user_id):
     managed_user = services.get_user(request.user, user_id)
-    form = UserForm(
-        request.POST or None,
-        initial={
-            "name": managed_user.name,
-            "email": managed_user.email,
-            "is_admin": managed_user.is_admin,
-        },
-    )
+    values = services.get_user_values(managed_user)
+    form = UserForm(request.POST or None, initial=values)
+    form.track(values)
     if form.is_valid():
         try:
             user, email_sent = services.update_user(
                 request.user,
                 user_id,
                 **form.cleaned_data,
+                form_version=form.form_version,
                 build_absolute_uri=request.build_absolute_uri,
             )
         except ValidationError as error:

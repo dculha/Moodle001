@@ -6,7 +6,7 @@ import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.utils import timezone
-from helpers import make_user, url
+from helpers import edit, make_user, url
 
 from courses import content
 from courses.models import Category, Course, CourseItem, Enrolment, Section
@@ -141,7 +141,7 @@ def test_teacher_edits_a_quiz(as_user, teacher, course, ids):
     page = client.get(url("item_edit", *ids)).url
     assert "Answer **all** questions" in client.get(page).content.decode()
     other = content.add_section(teacher, course.pk, title="Week 2", is_visible=True)
-    client.post(page, quiz_data(title="Rivers", section=other.pk))
+    edit(client, page, quiz_data(title="Rivers", section=other.pk))
     quiz = Quiz.objects.get()
     assert (quiz.item.title, quiz.item.section, quiz.max_attempts) == ("Rivers", other, 3)
     assert not quiz.item.is_visible

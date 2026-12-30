@@ -52,3 +52,23 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return f"{self.name} <{self.email}>"
+
+
+class SignInFailure(models.Model):
+    """A wrong password, once for the email address and once for the network
+    address. Deleted after a few minutes."""
+
+    key = models.CharField(max_length=64, help_text="A hash of one of the two.")
+    created_at = models.DateTimeField()
+
+    class Meta:
+        indexes = [models.Index(fields=["key"], name="sign_in_failure_key")]
+
+
+class PasswordResetRequest(models.Model):
+    """Waits for the `send_emails` command. The address may belong to nobody."""
+
+    email = models.CharField(max_length=254)
+    site = models.CharField(max_length=300, help_text="For the link, with http or https.")
+    created_at = models.DateTimeField()
+    send_after = models.DateTimeField()

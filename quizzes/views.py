@@ -46,19 +46,13 @@ def quiz_create(request, course_id, section_id):
 def quiz_edit(request, course_id, item_id):
     course, _ = require_manage(request.user, course_id)
     quiz = services.get_quiz(request.user, course_id, item_id)
-    initial = {
-        "title": quiz.item.title,
-        "is_visible": quiz.item.is_visible,
-        "section": quiz.item.section_id,
-        "instructions": quiz.instructions,
-        "due_at": quiz.due_at,
-        "max_attempts": quiz.max_attempts,
-    }
+    values = services.get_quiz_values(quiz)
     form = QuizForm(
         request.POST or None,
-        initial=initial,
+        initial=values,
         sections=course.sections.order_by("position"),
     )
+    form.track(values)
     hidden_field = None
     if form.is_valid():
         data = dict(form.cleaned_data)
@@ -68,6 +62,7 @@ def quiz_edit(request, course_id, item_id):
                 course_id,
                 item_id,
                 section_id=data.pop("section").pk,
+                form_version=form.form_version,
                 answers_warned="answers_warned" in request.POST,
                 **data,
             )

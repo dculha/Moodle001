@@ -3,6 +3,15 @@
     {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
   </div>
 {% endif %}
+{% if form.present_values %}
+  <div class="alert alert-warning">
+    <h2 class="h5">Present values</h2>
+    <dl class="mb-0">
+      {% for label, value in form.present_values %}<dt>{{ label }}</dt><dd class="text-break" style="white-space: pre-wrap">{{ value }}</dd>{% endfor %}
+    </dl>
+  </div>
+{% endif %}
+{% if form.form_version is not None %}<input type="hidden" name="form_version" value="{{ form.form_version }}">{% endif %}
 {% for field in form %}
   {% if field.widget_type == "checkbox" %}
     <div class="mb-3 form-check">

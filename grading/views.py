@@ -5,6 +5,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
 from courses.policy import require_manage, require_view
+from identity.editing import EditConflict
 
 from . import services
 from .forms import GradeForm, ItemCategoriesForm, WeightsForm
@@ -28,23 +29,26 @@ def grade(request, course_id, item_id, enrolment_id):
     ids = course_id, item_id, enrolment_id
     course, access = require_manage(request.user, course_id)
     work = services.get_student_work(request.user, *ids)
-    initial = {}
-    if work.grade:
-        initial = {"points": work.grade.points, "feedback": work.grade.feedback}
+    values = services.get_grade_values(work.grade)
     form = GradeForm(
-        request.POST or None, initial=initial, max_points=work.assignment.max_points
+        request.POST or None, initial=values, max_points=work.assignment.max_points
     )
+    form.track(values)
     # After an unrelated mistake this stays what the teacher first saw, so work
     # that changed in the meantime is still noticed.
     seen_version = request.POST.get("seen_version") if form.is_bound else work.version
     if form.is_valid():
         try:
             saved = services.save_grade(
-                request.user, *ids, seen_version=seen_version, **form.cleaned_data
+                request.user,
+                *ids,
+                seen_version=seen_version,
+                form_version=form.form_version,
+                **form.cleaned_data,
             )
         except ValidationError as error:
             form.add_error(None, error)
-            if isinstance(error, services.WorkChanged):
+            if isinstance(error, services.WorkChanged | EditConflict):
                 work = services.get_student_work(request.user, *ids)
                 seen_version = work.version
         else:

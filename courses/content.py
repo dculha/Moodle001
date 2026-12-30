@@ -7,6 +7,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from files.services import delete_file, file_transaction
+from identity.editing import check_version
 
 from .models import CourseItem, ItemType
 from .policy import require_change, require_manage, require_view
@@ -40,6 +41,22 @@ def get_item(actor, course_id, item_id):
     return item
 
 
+# What the forms for editing show, by field name
+
+
+def get_section_values(section):
+    return {"title": section.title, "is_visible": section.is_visible}
+
+
+def get_place_values(item):
+    """What every type of item has."""
+    return {"title": item.title, "is_visible": item.is_visible, "section": item.section}
+
+
+def get_item_values(item):
+    return get_place_values(item) | {"content": _get_content(item)}
+
+
 # Sections
 
 
@@ -52,9 +69,14 @@ def add_section(actor, course_id, *, title, is_visible):
 
 
 @transaction.atomic
-def update_section(actor, course_id, section_id, *, title, is_visible):
+def update_section(actor, course_id, section_id, *, title, is_visible, form_version=None):
     course, _ = require_change(actor, course_id)
     section = get_object_or_404(course.sections, pk=section_id)
+    check_version(
+        form_version,
+        current=get_section_values(section),
+        wanted={"title": title, "is_visible": is_visible},
+    )
     section.title, section.is_visible = title, is_visible
     section.save(update_fields=["title", "is_visible"])
     return section
@@ -93,14 +115,27 @@ def add_item(actor, course_id, section_id, *, type, title, is_visible, content):
     return item
 
 
-def update_item(actor, course_id, item_id, *, section_id, title, is_visible, content):
+def update_item(
+    actor, course_id, item_id, *, section_id, title, is_visible, content, form_version=None
+):
     """Edit an item. For a file, `content=None` keeps the present one."""
     with file_transaction() as store:
         course, _ = require_change(actor, course_id)
         item = _find_item(course, item_id)
+        keeps_file = item.type == ItemType.FILE and content is None
+        check_version(
+            form_version,
+            current=get_item_values(item),
+            wanted={
+                "title": title,
+                "is_visible": is_visible,
+                "section": section_id,
+                "content": item.file if keeps_file else content,
+            },
+        )
         place_item(course, item, section_id=section_id, title=title, is_visible=is_visible)
         old_file = item.file
-        if item.type != ItemType.FILE or content is not None:
+        if not keeps_file:
             _set_content(item, content, store)
         item.save()
         if old_file and old_file != item.file:
@@ -144,6 +179,13 @@ def place_item(course, item, *, section_id, title, is_visible):
 def _find_item(course, item_id):
     items = CourseItem.objects.select_related("section", "file")
     return get_object_or_404(items, pk=item_id, section__course=course)
+
+
+def _get_content(item):
+    """What `_set_content` takes. For a file it is the stored one."""
+    if item.type == ItemType.PAGE:
+        return item.text
+    return item.file if item.type == ItemType.FILE else item.url
 
 
 def _set_content(item, content, store):

@@ -14,6 +14,7 @@ from courses.models import CourseItem, ItemType
 from courses.policy import require_change, require_manage, require_student, require_view
 from courses.rules import STUDENT
 from files.services import delete_file, file_transaction
+from identity.editing import check_version
 
 from .hooks import grading, is_graded
 from .models import Assignment, Submission
@@ -41,6 +42,16 @@ def add_assignment(actor, course_id, *, section_id, title, is_visible, **details
     return Assignment.objects.create(item=item, **details)
 
 
+def get_assignment_values(assignment):
+    """What the form for editing shows, by field name."""
+    return content.get_place_values(assignment.item) | {
+        "instructions": assignment.instructions,
+        "due_at": assignment.due_at,
+        "max_points": assignment.max_points,
+        "accepts_late": assignment.accepts_late,
+    }
+
+
 @transaction.atomic
 def update_assignment(
     actor,
@@ -54,9 +65,23 @@ def update_assignment(
     due_at,
     max_points,
     accepts_late,
+    form_version=None,
 ):
     course, _ = require_change(actor, course_id)
     assignment = get_assignment(actor, course_id, item_id)
+    check_version(
+        form_version,
+        current=get_assignment_values(assignment),
+        wanted={
+            "title": title,
+            "is_visible": is_visible,
+            "section": section_id,
+            "instructions": instructions,
+            "due_at": due_at,
+            "max_points": max_points,
+            "accepts_late": accepts_late,
+        },
+    )
     grading.check_max_points(assignment, max_points)
     content.place_item(
         course, assignment.item, section_id=section_id, title=title, is_visible=is_visible

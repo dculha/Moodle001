@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
+from helpers import edit
 
 from identity import services
 from identity.forms import PasswordChangeForm, SetPasswordForm
@@ -183,7 +184,8 @@ def test_user_is_kept_when_the_invitation_cannot_be_sent(admin_client, monkeypat
 
 
 def test_admin_edits_user(admin_client, ada):
-    admin_client.post(
+    edit(
+        admin_client,
         reverse("user_edit", args=[ada.pk]),
         {"name": "Ada L", "email": "Ada.L@example.com", "is_admin": "on"},
     )
@@ -195,9 +197,9 @@ def test_correcting_an_invited_users_email_sends_a_new_link(admin_client, mailou
     admin_client.post(reverse("user_create"), {"name": "Bob", "email": "bob@exmaple.com"})
     url = reverse("user_edit", args=[User.objects.get(name="Bob").pk])
     data = {"name": "Bob", "email": "bob@example.com"}
-    response = admin_client.post(url, data, follow=True)
+    response = edit(admin_client, url, data, follow=True)
     assert "emailed a new sign-in link" in response.content.decode()
-    admin_client.post(url, {**data, "name": "Bobby"})  # same email, so no new link
+    edit(admin_client, url, {**data, "name": "Bobby"})  # same email, so no new link
     assert [message.to for message in mailoutbox] == [["bob@exmaple.com"], ["bob@example.com"]]
     admin_client.logout()
     assert "no longer works" in admin_client.get(link_in(mailoutbox[0])).content.decode()
@@ -209,14 +211,16 @@ def test_changing_the_email_of_a_user_with_a_password_sends_nothing(
     admin_client, ada, mailoutbox
 ):
     data = {"name": "Ada", "email": "new@example.com"}
-    admin_client.post(reverse("user_edit", args=[ada.pk]), data)
+    edit(admin_client, reverse("user_edit", args=[ada.pk]), data)
+    ada.refresh_from_db()
+    assert ada.email == "new@example.com"
     assert mailoutbox == []
 
 
 def test_duplicate_email_is_refused(admin_client, admin, ada):
     data = {"name": "Other", "email": "ADA@example.com", "is_admin": "on"}
     for url in (reverse("user_create"), reverse("user_edit", args=[admin.pk])):
-        response = admin_client.post(url, data)
+        response = edit(admin_client, url, data)
         assert "email" in response.context["form"].errors
     assert User.objects.count() == 2
 
@@ -264,9 +268,9 @@ def test_own_admin_access_rule():
 
 def test_admin_cannot_lock_themselves_out(admin_client, admin):
     admin_client.post(reverse("user_suspend", args=[admin.pk]))
-    admin_client.post(
-        reverse("user_edit", args=[admin.pk]), {"name": "Admin", "email": admin.email}
-    )
+    page = reverse("user_edit", args=[admin.pk])
+    response = edit(admin_client, page, {"name": "Admin", "email": admin.email})
+    assert "remove your own administrator role" in response.content.decode()
     admin.refresh_from_db()
     assert admin.is_active and admin.is_admin
 

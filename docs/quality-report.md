@@ -1,13 +1,13 @@
 # Quality report
 
-Measured on 29 December 2026, at the end of M6. Performance was measured again on 30 December 2026, at the end of M15, with quizzes, the log, announcements, deadlines, grade weights, progress and forums.
+Measured on 29 December 2026, at the end of M6. Performance was measured again on 30 December 2026, at the end of M16, with quizzes, the log, announcements, deadlines, grade weights, progress and forums.
 
 | ID | Target | Result |
 |---|---|---|
 | NFR-1 | 95% of requests within 1 second with 50 simultaneous users | **Met:** 95% within 0.1 seconds |
 | NFR-4 | A confirmed submission survives an application restart | **Met**, also after a forced stop |
 | NFR-5 | One documented, successfully tested backup and restore | **Met** |
-| NFR-6 | Passwords hashed; tests show each role is denied what it should not do | **Met**, in the tests of each milestone |
+| NFR-6 | Passwords hashed and guessing them limited; tests show each role is denied what it should not do | **Met**, in the tests of each milestone |
 | NFR-8 | Core pages meet WCAG 2.2 AA | **No known problems.** Not proven: the screen reader check below is still to do |
 | NFR-9 | Core flow works on phone and desktop | **Met** in Chromium at both sizes; not tried on a real phone |
 | NFR-11 | Grading and permission rules covered by automated tests | **Met** |
@@ -18,25 +18,25 @@ Measured on 29 December 2026, at the end of M6. Performance was measured again o
 
 | Page | Requests | Average | 95% within |
 |---|---|---|---|
-| Signing in | 50 | 178 ms | 200 ms |
-| Gradebook with 100 students | 4 | 98 ms | 107 ms |
-| Submitting a 0.5 MB file | 34 | 82 ms | 110 ms |
-| Saving a grade | 20 | 79 ms | 115 ms |
-| Posting a reply in the forum | 18 | 71 ms | 89 ms |
-| Log of all changes | 7 | 65 ms | 78 ms |
-| Marking an item as done | 42 | 64 ms | 81 ms |
-| Handing in a quiz | 36 | 61 ms | 86 ms |
-| Assignment page (student) | 90 | 52 ms | 70 ms |
-| Course page | 335 | 45 ms | 60 ms |
-| Dashboard | 59 | 42 ms | 56 ms |
-| Discussion | 44 | 38 ms | 58 ms |
-| Progress of 100 students | 3 | 37 ms | 41 ms |
-| Own grades | 55 | 34 ms | 49 ms |
-| Deadlines | 39 | 30 ms | 42 ms |
-| Forum | 45 | 27 ms | 38 ms |
-| **All requests** | **1,229** | **47 ms** | **98 ms** |
+| Signing in | 50 | 178 ms | 190 ms |
+| Gradebook with 100 students | 7 | 96 ms | 107 ms |
+| Saving a grade | 18 | 88 ms | 200 ms |
+| Submitting a 0.5 MB file | 34 | 75 ms | 100 ms |
+| Log of all changes | 5 | 73 ms | 100 ms |
+| Posting a reply in the forum | 17 | 72 ms | 84 ms |
+| Handing in a quiz | 31 | 66 ms | 91 ms |
+| Marking an item as done | 37 | 61 ms | 84 ms |
+| Assignment page (student) | 111 | 53 ms | 67 ms |
+| Progress of 100 students | 7 | 48 ms | 56 ms |
+| Course page | 336 | 45 ms | 61 ms |
+| Dashboard | 63 | 45 ms | 55 ms |
+| Discussion | 36 | 39 ms | 53 ms |
+| Own grades | 70 | 34 ms | 46 ms |
+| Deadlines | 28 | 28 ms | 39 ms |
+| Forum | 37 | 28 ms | 39 ms |
+| **All requests** | **1,234** | **48 ms** | **100 ms** |
 
-No request failed, and the slowest took 209 ms. Showing progress, added in M14, made the course page slower (30 ms on average in M13) and the dashboard slightly (34 ms). Forums changed neither. No page needed to be made faster.
+No request failed, and the slowest took 203 ms. Showing progress, added in M14, made the course page slower (30 ms on average in M13) and the dashboard slightly (34 ms). Forums changed neither, and limiting sign-in attempts did not make signing in slower. No page needed to be made faster.
 
 An earlier run in M8 was just as fast, but 2 of its 1,310 requests were lost. Gunicorn closed idle connections after 2 seconds, and a click at that moment got no answer. With clicks timed at that moment, 36 of 1,502 were lost, and none after the time was set to 75 seconds in `gunicorn.conf.py`.
 
@@ -95,5 +95,6 @@ About 25 minutes with VoiceOver in Safari on a Mac. Turn it on and off with Comm
 10. **Open your grades** in a course with weights. Is the weights table read with its headings, and each result with its category?
 11. **Mark an item as done** on the course page. Does the button name the item, and is it clear afterwards that it is done?
 12. **Read a discussion** in the forum and reply. Is it clear who wrote each post, and which post each button belongs to?
+13. **Edit a section** in two tabs and save both. Are the message and the present values read out in the second?
 
 Note the date and any problems here.

@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError
 from django.http import Http404
 from django.urls import reverse
-from helpers import make_user, url
+from helpers import edit, make_user, url
 
 from courses import services
 from courses.models import Category, Course, Enrolment
@@ -80,7 +80,7 @@ def test_course_code_is_unique(as_user, admin, course):
     other = Course.objects.create(category=course.category, code="MA1", title="Algebra")
     data = {"category": course.category_id, "code": "cs101", "title": "Copy"}
     for page in (url("course_create"), url("course_edit", other.pk)):
-        response = as_user(admin).post(page, data)
+        response = edit(as_user(admin), page, data)
         assert "code" in response.context["form"].errors
     assert Course.objects.count() == 2
 
@@ -93,7 +93,7 @@ def test_creating_a_course_without_categories_explains_what_to_do(as_user, admin
 def test_admin_edits_every_field(as_user, admin, course):
     arts = Category.objects.create(name="Arts")
     data = {"category": arts.pk, "code": "AR1", "title": "Drawing", "description": "Pencils"}
-    as_user(admin).post(url("course_edit", course.pk), data)
+    edit(as_user(admin), url("course_edit", course.pk), data)
     course.refresh_from_db()
     assert (course.category, course.code, course.title) == (arts, "AR1", "Drawing")
     assert (course.description, course.is_visible) == ("Pencils", False)
@@ -101,7 +101,7 @@ def test_admin_edits_every_field(as_user, admin, course):
 
 def test_teacher_edits_only_description_and_visibility(as_user, teacher, course):
     data = {"description": "New", "title": "Hacked", "code": "X", "is_archived": "on"}
-    as_user(teacher).post(url("course_edit", course.pk), data)
+    edit(as_user(teacher), url("course_edit", course.pk), data)
     course.refresh_from_db()
     assert (course.description, course.is_visible) == ("New", False)
     assert (course.title, course.code, course.is_archived) == ("Programming", "CS101", False)

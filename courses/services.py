@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from audit import services as audit
 from audit.models import Action
+from identity.editing import check_version
 from identity.models import User
 from identity.policy import is_admin, require_admin
 from identity.services import list_users
@@ -97,10 +98,12 @@ def create_course(actor, *, category, code, title, description):
 
 
 @transaction.atomic
-def update_course(actor, course_id, **changes):
+def update_course(actor, course_id, *, form_version=None, **changes):
     course, access = require_change(actor, course_id)
     if not access.can_edit_fields(changes):
         raise PermissionDenied("Only an administrator can change this.")
+    current = {name: getattr(course, name) for name in changes}
+    check_version(form_version, current=current, wanted=changes)
     if "category" in changes:
         _lock_category(changes["category"])
     for field, value in changes.items():

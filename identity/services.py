@@ -2,7 +2,6 @@
 
 import logging
 
-from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
@@ -10,13 +9,13 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.encoding import force_bytes
-from django.utils.http import urlsafe_base64_encode
 
 from audit import services as audit
 from audit.models import Action
 
+from .editing import check_version
 from .models import User
+from .password_reset import make_link
 from .policy import require_admin
 from .rules import check_own_admin_access
 
@@ -58,7 +57,14 @@ def create_user(actor, *, name, email, is_admin, build_absolute_uri):
     return user, _send_invitation(user, build_absolute_uri)
 
 
-def update_user(actor, user_id, *, name, email, is_admin, build_absolute_uri):
+def get_user_values(user):
+    """What the form for editing a user shows."""
+    return {"name": user.name, "email": user.email, "is_admin": user.is_admin}
+
+
+def update_user(
+    actor, user_id, *, name, email, is_admin, build_absolute_uri, form_version=None
+):
     """Edit a user, and invite them again if their email changed before they
     chose a password, because the change makes the earlier link invalid.
 
@@ -68,6 +74,11 @@ def update_user(actor, user_id, *, name, email, is_admin, build_absolute_uri):
     try:
         with transaction.atomic():
             user = _lock_for_change(actor, user_id)
+            check_version(
+                form_version,
+                current=get_user_values(user),
+                wanted={"name": name, "email": email, "is_admin": is_admin},
+            )
             check_own_admin_access(
                 is_self=user.pk == actor.pk, is_admin=is_admin, is_active=user.is_active
             )
@@ -119,16 +130,9 @@ def _email_taken():
 
 
 def _send_invitation(user, build_absolute_uri):
-    path = reverse(
-        "password_reset_confirm",
-        kwargs={
-            "uidb64": urlsafe_base64_encode(force_bytes(user.pk)),
-            "token": default_token_generator.make_token(user),
-        },
-    )
     context = {
         "user": user,
-        "link": build_absolute_uri(path),
+        "link": build_absolute_uri(make_link(user, "")),
         "reset_link": build_absolute_uri(reverse("password_reset")),
     }
     body = render_to_string("identity/email/invitation.txt", context)

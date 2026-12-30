@@ -38,7 +38,7 @@ Results against the quality targets are in [docs/quality-report.md](docs/quality
 
 ## Back up and restore
 
-**Stop the site first**, so that the database and the uploaded files match.
+**Stop the site and `send_emails` first**, so that the database and the uploaded files match.
 
 ```bash
 .venv/bin/python scripts/backup.py
@@ -67,7 +67,15 @@ export LMS_DEBUG=0 LMS_SECRET_KEY="a long random value" LMS_ALLOWED_HOSTS=exampl
 .venv/bin/gunicorn config.wsgi
 ```
 
-People can then sign in only over HTTPS, which a web server in front of Gunicorn must provide. Setting that up is outside this project so far.
+Password reset emails are sent by a second command. Keep it running next to the site, with the same variables, or nobody receives them:
+
+```bash
+.venv/bin/python manage.py send_emails
+```
+
+The mail server is set with `LMS_EMAIL_HOST`, `LMS_EMAIL_PORT`, `LMS_EMAIL_USER`, `LMS_EMAIL_PASSWORD`, `LMS_EMAIL_TLS` and `LMS_EMAIL_FROM`.
+
+People can then sign in only over HTTPS, which a web server in front of Gunicorn must provide. Setting that up is outside this project so far. When you do, make it add the visitor's address to the `X-Forwarded-For` header and set `LMS_PROXY_COUNT=1`. Otherwise sign-in attempts are limited only per email address, or everyone together counts as one visitor.
 
 ## Documentation
 

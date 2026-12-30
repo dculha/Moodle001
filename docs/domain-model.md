@@ -25,6 +25,8 @@
 | **Post** | text, author, posted time, edited time, is-opening, is-deleted | Belongs to one discussion; the first is its opening post, the others are replies |
 | **Log entry** | time, action, who did it, whom it concerns, course, assignment or quiz, before, after, details | Never changed or deleted; names are copied as they were |
 | **Tick** | None besides its relationships | A page, file, link or video that a student marked as done; at most one per enrolment per item |
+| **Sign-in failure** | hashed email or network address, time | Deleted after 15 minutes |
+| **Password reset request** | email, site, time | Deleted once sent; holds no link, and may be for an address without an account |
 | **StoredFile** | original name, size, type, storage location | Used by file items and submissions |
 
 ## Relationships

@@ -10,7 +10,7 @@ from django.db import connection
 from django.http import Http404
 from django.urls import reverse
 from django.utils import timezone
-from helpers import make_user, url
+from helpers import edit, make_user, url
 
 from assignments import hooks, services
 from assignments.models import Assignment, Submission
@@ -138,7 +138,7 @@ def test_teacher_edits_an_assignment(as_user, teacher, course, assignment, ids):
     shown = client.get(page).content.decode()
     assert timezone.localtime(assignment.due_at).strftime("%Y-%m-%dT%H:%M") in shown
     other = content.add_section(teacher, course.pk, title="Week 2", is_visible=True)
-    client.post(page, form_data(title="Report", max_points="50", section=other.pk))
+    edit(client, page, form_data(title="Report", max_points="50", section=other.pk))
     assignment = Assignment.objects.get()
     assert (assignment.item.title, assignment.item.section) == ("Report", other)
     assert assignment.max_points == 50

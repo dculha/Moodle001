@@ -14,6 +14,14 @@ def url(name, *args):
     return reverse(name, args=args)
 
 
+def edit(client, address, data, **options):
+    """Open a page for editing and send its form, as a browser does."""
+    version = client.get(address).context["form"].form_version
+    if version is not None:  # pages for new things have none
+        data = data | {"form_version": version}
+    return client.post(address, data, **options)
+
+
 def wait_until_blocked(thread):
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline and thread.is_alive():

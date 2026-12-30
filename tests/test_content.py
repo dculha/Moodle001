@@ -6,7 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.urls import reverse
-from helpers import url
+from helpers import edit, url
 
 from courses import content
 from courses.models import Course, CourseItem, Enrolment, Section
@@ -182,13 +182,13 @@ def test_edit_and_move_to_another_section(as_user, teacher, course, section, add
     other = content.add_section(teacher, course.pk, title="Week 2", is_visible=True)
     page = url("item_edit", course.pk, item.pk)
     assert "Hello" in as_user(teacher).get(page).content.decode()
-    as_user(teacher).post(page, {"title": "New", "content": "Bye", "section": other.pk})
+    edit(as_user(teacher), page, {"title": "New", "content": "Bye", "section": other.pk})
     item.refresh_from_db()
     assert (item.title, item.text, item.section, item.is_visible) == ("New", "Bye", other, False)
 
 
 def test_rename_and_hide_a_section(as_user, teacher, course, section):
-    as_user(teacher).post(url("section_edit", course.pk, section.pk), {"title": "Intro"})
+    edit(as_user(teacher), url("section_edit", course.pk, section.pk), {"title": "Intro"})
     section.refresh_from_db()
     assert (section.title, section.is_visible) == ("Intro", False)
 
@@ -236,12 +236,12 @@ def test_replacing_and_deleting_a_file_removes_the_old_one(
     page = url("item_edit", course.pk, item.pk)
     data = {"title": "Notes", "section": section.pk}
 
-    as_user(teacher).post(page, data)  # no new file: the present one is kept
+    edit(as_user(teacher), page, data)  # no new file: the present one is kept
     item.refresh_from_db()
     assert item.file.original_name == "notes.pdf"
 
     with django_capture_on_commit_callbacks(execute=True):
-        as_user(teacher).post(page, {**data, "content": pdf("new.pdf", b"%PDF-1.7 two")})
+        edit(as_user(teacher), page, {**data, "content": pdf("new.pdf", b"%PDF-1.7 two")})
     item.refresh_from_db()
     assert item.file.original_name == "new.pdf" and StoredFile.objects.count() == 1
     assert [path.read_bytes() for path in files_on_disk(upload_folder)] == [b"%PDF-1.7 two"]
@@ -256,7 +256,8 @@ def test_refused_replacement_keeps_the_old_file(
 ):
     item = add("file", pdf())
     data = {"title": "Notes", "section": section.pk, "content": pdf("x.html", b"<html>")}
-    as_user(teacher).post(url("item_edit", course.pk, item.pk), data)
+    response = edit(as_user(teacher), url("item_edit", course.pk, item.pk), data)
+    assert "content" in response.context["form"].errors
     item.refresh_from_db()
     assert item.file.original_name == "notes.pdf" and len(files_on_disk(upload_folder)) == 1
 

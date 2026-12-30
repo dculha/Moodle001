@@ -10,7 +10,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.http import Http404
 from django.utils import timezone
-from helpers import make_user, url, wait_until_blocked
+from helpers import edit, make_user, url, wait_until_blocked
 
 from assignments import services as assignment_services
 from courses import content
@@ -475,15 +475,15 @@ def test_reopening_a_quiz_warns_once(as_user, teacher, student, section, ids, ha
     client = as_user(teacher)
     page = url("quiz_edit", *ids)
     data = {"title": "New", "max_attempts": "2", "section": section.pk, "is_visible": "on"}
-    client.post(page, data | {"due_at": "2020-01-01T12:00"})  # still in the past
+    edit(client, page, data | {"due_at": "2020-01-01T12:00"})  # still in the past
     assert Quiz.objects.get().item.title == "New"
     data |= {"due_at": "2090-01-01T12:00"}
-    response = client.post(page, data)
+    response = edit(client, page, data)
     if has_attempts:
         assert "could already see the correct answers" in response.content.decode()
         assert Quiz.objects.get().due_at.year == 2020
         assert 'name="answers_warned"' in response.content.decode()
-        client.post(page, data | {"answers_warned": "on"})
+        edit(client, page, data | {"answers_warned": "on"})
     assert Quiz.objects.get().due_at.year == 2090
 
 

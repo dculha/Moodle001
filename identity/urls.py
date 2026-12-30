@@ -46,8 +46,6 @@ urlpatterns = [
         auth_views.PasswordResetView.as_view(
             form_class=forms.PasswordResetForm,
             template_name="identity/password_reset.html",
-            email_template_name="identity/email/password_reset.txt",
-            subject_template_name="identity/email/password_reset_subject.txt",
         ),
         name="password_reset",
     ),

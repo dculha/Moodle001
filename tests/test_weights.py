@@ -213,7 +213,7 @@ def test_total_follows_the_weights(as_user, teacher, student, course, items):
     services.release_grades(teacher, course.pk, items["Final"])
     assert totals(teacher, student, course) == "72.0"
     page = page_of(as_user(student), "course_grades", course.pk)
-    assert "</strong> 72.0%" in page and "105" not in page
+    assert "</strong> 72.0%" in page and "105 of 150" not in page
     assert "45 of 50 (90.0%)" in page and "60 of 100 (60.0%)" in page
     assert "No category, does not count" in page  # the quiz
     assert "72.0%" in page_of(as_user(teacher), "course_grades", course.pk)
@@ -288,6 +288,26 @@ def test_changes_made_meanwhile_are_not_overwritten(as_user, teacher, course, it
         set_weights(teacher, course, [("Exams", 40), ("Labs", 60)])
     client.post(page, {"form": "weights", "name_0": "All", "weight_0": 100})  # no version
     assert GradeCategory.objects.count() == 2
+
+
+def test_giving_a_removed_name_to_another_category(as_user, teacher, course, items):
+    """The list looks the same afterwards, but the items' categories do not."""
+    set_weights(teacher, course)
+    place(teacher, course, items, Essay="Homework", Final="Exams")
+    exams = GradeCategory.objects.get(name="Exams")
+    Entry.objects.all().delete()
+    client = as_user(teacher)
+    data = weights_data(teacher, course, [("", ""), WEIGHTS[0], WEIGHTS[1]])
+    for _ in range(2):  # a double click still saves once
+        shown = client.post(url("grade_weights", course.pk), data, follow=True)
+        assert "The changes were saved." in shown.content.decode()
+    exams.refresh_from_db()
+    assert str(exams) == "Homework 40%"
+    assert list(CategorisedItem.objects.values_list("item", "category")) == [
+        (items["Final"], exams.pk)
+    ]
+    assert GradeCategory.objects.count() == 2
+    assert Entry.objects.count() == 2  # the weights, and Essay without a category
 
 
 def test_double_click_saves_once(as_user, teacher, course, items):

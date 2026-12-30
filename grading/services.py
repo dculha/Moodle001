@@ -360,15 +360,19 @@ def save_weights(actor, course_id, rows, *, seen_version):
     course, _ = require_change(actor, course_id)
     weighting = _find_weighting(course)
     present = weighting.categories
+    current = [(category.name, category.weight) for category in present]
     wanted = [row for row in rows if row]
-    # First, so that a double click is not mistaken for someone else's change.
-    if wanted == [(category.name, category.weight) for category in present]:
-        return
     if seen_version != weighting.version:
+        # A double click is not someone else's change.
+        if wanted == current:
+            return
         raise WeightsChanged
+    rows = list(rows) + [None] * (len(present) - len(rows))
+    # By position, because a removed category's name and weight can be given to another.
+    if rows[: len(present)] == current and not any(rows[len(present) :]):
+        return
     check_weights(wanted)
     old = ", ".join(map(str, present))
-    rows = list(rows) + [None] * (len(present) - len(rows))
     removed = [category for category, row in zip(present, rows, strict=False) if not row]
     entries = [
         _build_category_entry(actor, course, column, None)

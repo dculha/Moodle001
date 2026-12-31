@@ -11,9 +11,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Every commit on main gets its own result.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Every push to main gets its own group, and so its own result: in a shared group,
+  # GitHub would cancel a waiting run when a newer one arrives. Elsewhere, a new push
+  # cancels the run before it.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -47,6 +49,8 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
 
+      # Only for throwaway machines: this deletes the PostgreSQL 16 databases, and the
+      # next step creates a superuser with a known password.
       - name: Install PostgreSQL 17
         run: |
           sudo pg_dropcluster --stop 16 main || true  # it would keep port 5432

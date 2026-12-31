@@ -6,7 +6,17 @@ A learning management system similar to Moodle, built from scratch with Django a
 
 ## Set up
 
-You need Python 3.13 and PostgreSQL 17. On a Mac: `brew install python@3.13 postgresql@17 && brew services start postgresql@17`. On Ubuntu, [tests.yml](.github/workflows/tests.yml) shows how to install PostgreSQL.
+You need Python 3.13 and PostgreSQL 17. On a Mac: `brew install python@3.13 postgresql@17 && brew services start postgresql@17`. On Ubuntu, install PostgreSQL from its own package repository:
+
+```bash
+sudo apt-get install -y postgresql-common
+sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh
+sudo apt-get install -y postgresql-17
+```
+
+If another PostgreSQL version is already installed, version 17 gets a different port: find it with `pg_lsclusters` and set `LMS_DB_PORT`.
+
+Then create the database and install the packages. On Ubuntu, write `sudo -u postgres psql` instead of `psql`, and add `-p` with the port if it is not 5432.
 
 ```bash
 psql postgres -c "create role lms login createdb password 'lms'"
